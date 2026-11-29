@@ -97,11 +97,13 @@
 
     <div class="actions">
       <label>درصد تخفیف:</label>
-      <select name="percentage">
-        {% for p in percentages %}
-          <option value="{{ p }}" {% if p == percentage %}selected{% endif %}>{{ p }}٪</option>
-        {% endfor %}
-      </select>
+      <input type="number" name="percentage" value="{{ percentage }}"
+           min="{{ min_percentage }}" max="{{ max_percentage }}" step="1"
+           list="pct-suggestions" required style="width: 80px; padding: 6px 10px;">
+    <datalist id="pct-suggestions">
+        {% for p in suggested_percentages %}<option value="{{ p }}">{% endfor %}
+    </datalist>
+    <span>٪</span>
 
       <label>اعتبار کد:</label>
       <select name="days">
