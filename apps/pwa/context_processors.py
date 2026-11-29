@@ -8,4 +8,5 @@ def pwa(request):
         'SITE_NAME': settings.SITE_NAME,
         'PHARMACY_NAME': settings.PHARMACY_NAME,
         'PHARMACY_ADDRESS': settings.PHARMACY_ADDRESS,
+        'PHARMACY_ADDRESS_SHORT': settings.PHARMACY_ADDRESS_SHORT,
     }

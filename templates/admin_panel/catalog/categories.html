@@ -1,0 +1,26 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}دسته‌بندی‌ها{% endblock %}
+{% block page_title %}<i class="fas fa-layer-group"></i> دسته‌بندی‌ها{% endblock %}
+{% block content %}
+{% if messages %}{% for m in messages %}<div class="alert alert-{{ m.tags }}" style="margin-bottom:1rem">{{ m }}</div>{% endfor %}{% endif %}
+<div class="admin-card">
+  <div class="admin-card-header"><h3>دسته‌های صفحه‌ی خانه</h3>
+    <a href="{% url 'admin_category_new' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> دسته‌ی جدید</a></div>
+  <div style="overflow-x:auto"><table class="admin-table">
+    <thead><tr><th>آیکن</th><th>نام</th><th>شناسه</th><th>محصولات</th><th>ترتیب</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+    <tbody>
+    {% for c in categories %}
+      <tr>
+        <td><i class="fas {{ c.icon }}" style="font-size:1.3rem"></i></td>
+        <td><strong>{{ c.name }}</strong></td><td dir="ltr">{{ c.slug }}</td><td>{{ c.products.count }}</td><td>{{ c.order }}</td>
+        <td>{% if c.is_active %}<span class="badge badge-success">نمایش</span>{% else %}<span class="badge badge-secondary">مخفی</span>{% endif %}</td>
+        <td style="white-space:nowrap">
+          <a href="{% url 'admin_category_edit' c.pk %}" class="btn btn-sm btn-secondary"><i class="fas fa-pen"></i> ویرایش</a>
+          <form method="post" action="{% url 'admin_category_delete' c.pk %}" style="display:inline" onsubmit="return confirm('این دسته حذف شود؟')">{% csrf_token %}
+            <button class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+{% endblock %}

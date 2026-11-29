@@ -105,7 +105,7 @@ class PwaTests(TestCase):
         for name in ('landing', 'login', 'pwa_offline'):
             self.assertEqual(self.client.get(reverse(name)).status_code, 200, name)
         self.client.force_login(self.user)
-        for name in ('dashboard', 'profile', 'notifications_page', 'my_prescriptions', 'user_chat', 'blog'):
+        for name in ('dashboard', 'profile', 'notifications_page', 'my_prescriptions', 'user_chat', 'blog', 'catalog_categories', 'catalog_search'):
             r = self.client.get(reverse(name))
             self.assertEqual(r.status_code, 200, name)
             self.assertContains(r, 'manifest.webmanifest')

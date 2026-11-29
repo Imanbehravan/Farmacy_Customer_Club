@@ -1,0 +1,62 @@
+<!-- ═════ مودال ثبت نسخه ═════ -->
+<div class="modal-overlay" id="prescriptionModal" style="display:none" data-submit-url="{% url 'submit_prescription' %}">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rxTitle">
+        <div class="modal-header">
+            <h3 id="rxTitle"><i class="fas fa-file-prescription"></i> ثبت نسخه</h3>
+            <button type="button" onclick="closePrescriptionModal()" class="modal-close" aria-label="بستن">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="modal-hint">لطفاً اطلاعات نسخه‌ی پزشکی خود را وارد کنید.</p>
+            <div class="form-group">
+                <label for="trackingCode"><i class="fas fa-barcode"></i> کد رهگیری نسخه</label>
+                <input type="text" id="trackingCode" class="form-input" placeholder="مثال: 1234567890" dir="ltr" inputmode="numeric">
+            </div>
+            <div class="form-group">
+                <label for="nationalId"><i class="fas fa-id-card"></i> کد ملی</label>
+                <input type="text" id="nationalId" class="form-input" placeholder="۱۰ رقم" maxlength="10" dir="ltr" inputmode="numeric">
+            </div>
+            <div class="form-group">
+                <label for="insuranceType"><i class="fas fa-shield-halved"></i> نوع بیمه</label>
+                <select id="insuranceType" class="form-input">
+                    <optgroup label="─── بیمه‌های پایه (همگانی) ───">
+                        <option value="tamin">بیمه تأمین اجتماعی</option>
+                        <option value="salamat">بیمه سلامت ایرانیان</option>
+                        <option value="artesh">بیمه نیروهای مسلح</option>
+                    </optgroup>
+                    <optgroup label="─── بیمه‌های تکمیلی ───">
+                        <option value="iran">بیمه ایران</option>
+                        <option value="asia">بیمه آسیا</option>
+                        <option value="alborz">بیمه البرز</option>
+                        <option value="dana">بیمه دانا</option>
+                        <option value="day">بیمه دی</option>
+                        <option value="pasargad">بیمه پاسارگاد</option>
+                        <option value="saman">بیمه سامان</option>
+                        <option value="parsian">بیمه پارسیان</option>
+                        <option value="moalem">بیمه معلم</option>
+                        <option value="razi">بیمه رازی</option>
+                        <option value="sina">بیمه سینا</option>
+                        <option value="kowsar">بیمه کوثر</option>
+                        <option value="mellat">بیمه ملت</option>
+                        <option value="novin">بیمه نوین</option>
+                        <option value="hekmat">بیمه حکمت صبا</option>
+                        <option value="omid">بیمه امید</option>
+                        <option value="karafarinb">بیمه کارآفرین</option>
+                        <option value="tosee">بیمه توسعه</option>
+                        <option value="atiye">آتیه‌سازان حافظ</option>
+                        <option value="sos">کمک‌رسان (SOS)</option>
+                    </optgroup>
+                    <optgroup label="─── سایر ───">
+                        <option value="free">آزاد (بدون بیمه)</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div id="prescriptionMsg"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" onclick="submitPrescription()" class="btn btn-primary" id="rxSubmit">
+                <i class="fas fa-paper-plane"></i> ثبت نسخه
+            </button>
+            <button type="button" onclick="closePrescriptionModal()" class="btn btn-secondary">انصراف</button>
+        </div>
+    </div>
+</div>

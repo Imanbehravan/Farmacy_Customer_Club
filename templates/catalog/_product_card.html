@@ -1,0 +1,8 @@
+<article class="pcard" data-tag="{{ p.tag }}">
+    <div class="pc-info">
+        <div class="pc-name">{{ p.name }}</div>
+        {% if p.name_fa %}<div class="pc-fa">{{ p.name_fa }}</div>{% endif %}
+        <a href="{{ p.get_absolute_url }}" class="btn btn-dark">مشاهده محصول <i class="fas fa-arrow-left"></i></a>
+    </div>
+    <div class="pc-img"><img src="{{ p.image.url }}" alt="{{ p.name }}" loading="lazy"></div>
+</article>

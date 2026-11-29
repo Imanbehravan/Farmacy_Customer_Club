@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}{{ category.name }} | {{ PHARMACY_NAME }}{% endblock %}
+{% block content %}
+<div class="pagebar">
+    <a href="{% url 'dashboard' %}" aria-label="بازگشت"><i class="fas fa-arrow-left"></i></a>
+    <h1>{{ category.name }}</h1>
+    <a href="{% url 'catalog_search' %}" aria-label="جستجو"><i class="fas fa-sliders"></i></a>
+</div>
+
+<section class="cbanner">
+    <h2>{{ category.banner_title|default:category.name }}</h2>
+    <div class="cb-foot">
+        <div class="cb-icon"><i class="fas {{ category.icon }}"></i></div>
+        <div class="cb-note">
+            {% if category.banner_note %}<small>{{ category.banner_note }}</small>{% endif %}
+            {% if category.banner_subtitle %}<p>{{ category.banner_subtitle }}</p>{% endif %}
+        </div>
+    </div>
+</section>
+
+{% if tags %}
+<div class="chips" id="chips">
+    <button type="button" class="chip active" data-tag="">همه</button>
+    {% for t in tags %}<button type="button" class="chip" data-tag="{{ t }}">{{ t }}</button>{% endfor %}
+</div>
+{% endif %}
+
+<div class="plist" id="plist">
+    {% for p in products %}{% include 'catalog/_product_card.html' %}
+    {% empty %}<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-box-open"></i><h3>هنوز محصولی در این دسته نیست</h3></div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  var chips = document.getElementById('chips');
+  if (!chips) return;
+  chips.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip'); if (!chip) return;
+    chips.querySelectorAll('.chip').forEach(function (c) { c.classList.toggle('active', c === chip); });
+    var tag = chip.dataset.tag;
+    document.querySelectorAll('#plist .pcard').forEach(function (card) {
+      card.style.display = (!tag || card.dataset.tag === tag) ? '' : 'none';
+    });
+  });
+})();
+</script>
+{% endblock %}

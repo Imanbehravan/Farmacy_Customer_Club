@@ -1,190 +1,67 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}باشگاه مشتریان داروخانه | همراهی در مسیر سلامتی{% endblock %}
-{% block body_class %}landing{% endblock %}
+{% block title %}{{ PHARMACY_NAME }} | سلامتی، با انتخاب درست شروع می‌شود{% endblock %}
+{% block body_class %}splash-body{% endblock %}
 
 {% block extra_css %}
 <style>
-.lp-wrap { max-width: 1180px; margin-inline: auto; padding-inline: 1.1rem; }
-.lp-head { position: sticky; top: 0; z-index: 40; background: rgba(247,249,241,.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); padding-top: var(--safe-top); }
-.lp-head .lp-wrap { display: flex; align-items: center; gap: 1rem; min-height: 68px; }
-.lp-brand { display: flex; align-items: center; gap: .7rem; font-weight: 800; }
-.lp-brand img { width: 44px; height: 44px; object-fit: contain; border-radius: 12px; }
-.lp-brand small { display: block; font-size: .62rem; letter-spacing: .14em; color: var(--muted); font-weight: 500; direction: ltr; text-align: right; }
-.lp-nav { display: none; gap: 1.6rem; margin-inline: auto; font-size: .88rem; font-weight: 600; color: #4d5545; }
-.lp-nav a:hover { color: var(--matcha-700); }
-.lp-head .btn { margin-inline-start: auto; min-height: 42px; }
-@media (min-width: 900px) { .lp-nav { display: flex; } .lp-head .btn { margin-inline-start: 0; } }
-
-.lp-hero { background: var(--matcha-700); color: #fff; position: relative; overflow: hidden; isolation: isolate; }
-.lp-hero::before { content: ''; position: absolute; z-index: -1; width: 620px; height: 620px; border-radius: 50%; background: rgba(255,255,255,.06); inset-inline-end: -220px; top: -240px; }
-.lp-hero::after { content: ''; position: absolute; z-index: -1; width: 420px; height: 420px; border-radius: 50%; background: rgba(0,0,0,.09); inset-inline-start: -170px; bottom: -200px; }
-.lp-hero .lp-wrap { display: grid; gap: 2rem; padding-block: 2.4rem 3rem; align-items: center; }
-.lp-logo-card { width: 150px; background: #fff; border-radius: 28px; padding: 14px; box-shadow: 0 16px 36px rgba(0,0,0,.2); }
-.lp-hero h1 { font-size: 2.1rem; line-height: 1.6; font-weight: 800; margin: 1.4rem 0 .8rem; }
-.lp-hero p { font-size: .98rem; opacity: .92; max-width: 34rem; line-height: 2; }
-.lp-actions { display: grid; gap: .7rem; margin-top: 1.6rem; max-width: 380px; }
-.lp-addr { display: flex; align-items: center; gap: .6rem; padding: .75rem 1rem; background: rgba(255,255,255,.14); border-radius: 14px; font-size: .84rem; }
-.lp-art { display: none; }
-.lp-art img { max-height: 430px; margin-inline: auto; object-fit: contain; filter: drop-shadow(0 26px 34px rgba(0,0,0,.28)); }
-.lp-tag { display: block; margin-top: 2rem; direction: ltr; text-align: right; font-size: .66rem; letter-spacing: .22em; opacity: .6; }
-@media (min-width: 900px) {
-  .lp-hero .lp-wrap { grid-template-columns: 1.1fr .9fr; padding-block: 4rem 4.4rem; }
-  .lp-hero h1 { font-size: 3.2rem; }
-  .lp-art { display: block; }
+body.splash-body { background: var(--matcha-700); }
+.sp { position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden; isolation: isolate; display: flex; flex-direction: column;
+      max-width: 520px; margin-inline: auto; padding: calc(2.2rem + var(--safe-top)) 1.4rem calc(1rem + var(--safe-bottom)); color: #fff; }
+.sp-logo { align-self: flex-start; width: 70%; background: #fff; border-radius: 10px 0 10px 10px; padding: .8rem 1rem; box-shadow: 0 10px 30px rgba(0,0,0,.16); margin-bottom: 1.2rem; }
+.sp-logo img { width: 100%; max-height: 128px; object-fit: contain; }
+.sp h1 { font-size: 2.15rem; line-height: 1.5; font-weight: 800; text-align: right; }
+.sp-sub { font-size: .85rem; margin-top: .6rem; text-align: right; opacity: .95; line-height: 1.9; }
+.sp-art { position: relative; flex: 1; min-height: 150px; margin-top: .4rem; }
+.sp-script { position: absolute; left: .2rem; top: 1.6rem; font-family: 'Mirza', 'Vazirmatn', serif; font-weight: 500; font-size: 1.35rem; line-height: 1.5; transform: rotate(-6deg); text-align: center; opacity: .96; }
+.sp-leaf { position: absolute; right: -1.5rem; bottom: 0; width: 60%; height: 118px; background: #fff; border-radius: 70px 0 0 0; display: grid; place-items: center; }
+.sp-leaf::before { content: ''; position: absolute; left: -38px; bottom: 0; width: 38px; height: 70px; background: #fff; border-radius: 0 0 0 0; }
+.sp-leaf i { font-size: 3.4rem; color: var(--matcha-700); transform: rotate(-12deg); margin-right: 1.5rem; }
+.sp-cta { display: flex; flex-direction: column; gap: .7rem; position: relative; z-index: 2; }
+.sp-cta .btn-dark { min-height: 56px; border-radius: 6px; font-size: 1rem; padding-inline: 1.3rem; }
+.sp-addr { display: flex; align-items: center; justify-content: space-between; gap: .6rem; direction: ltr; background: var(--matcha-800); border-radius: 6px; min-height: 40px; padding: .35rem .9rem; font-size: .78rem; }
+.sp-addr span { direction: rtl; flex: 1; text-align: right; }
+.sp-foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 1rem; font-size: .8rem; direction: ltr; }
+.sp-foot small { font-size: .55rem; letter-spacing: .2em; max-width: 6rem; line-height: 1.8; opacity: .85; }
+.sp-foot b { direction: rtl; font-weight: 600; text-align: right; line-height: 1.7; }
+.sp-install { align-self: center; margin-top: .8rem; background: none; color: #fff; font-size: .8rem; text-decoration: underline; opacity: .9; }
+.sp-seal { display: flex; justify-content: center; margin-top: .8rem; }
+.sp-seal img { max-height: 56px; width: auto; background: #fff; border-radius: 8px; padding: 4px; }
+@media (min-width: 700px) {
+  .sp { max-width: 560px; padding-top: 3rem; }
+  .sp h1 { font-size: 2.6rem; }
+  .sp-logo img { max-height: 150px; }
+  .sp-art { min-height: 190px; }
+  .sp-leaf { height: 140px; }
 }
-
-.lp-sec { padding-block: 3.4rem; }
-.lp-eyebrow { display: block; direction: ltr; text-align: right; font-size: .68rem; letter-spacing: .22em; color: var(--matcha-600); font-weight: 700; margin-bottom: .6rem; }
-.lp-sec h2 { font-size: 1.7rem; line-height: 1.7; font-weight: 800; }
-.lp-sec p.lead { color: #4d5545; font-size: .95rem; line-height: 2.1; margin-top: .8rem; max-width: 36rem; }
-.lp-about { display: grid; gap: 2rem; align-items: center; }
-.lp-about img { border-radius: 28px; width: 100%; max-height: 420px; object-fit: cover; }
-@media (min-width: 900px) { .lp-about { grid-template-columns: 1fr 1fr; gap: 4rem; } .lp-sec h2 { font-size: 2.2rem; } }
-
-.lp-benefit { background: var(--ink); color: #fff; border-radius: 32px; padding: 2.4rem 1.6rem; text-align: center; margin-inline: 1.1rem; }
-.lp-benefit .num { font-size: 3.4rem; font-weight: 800; color: var(--matcha-300); line-height: 1.3; letter-spacing: .02em; }
-.lp-benefit h2 { font-size: 1.4rem; }
-.lp-benefit p { max-width: 36rem; margin: 1rem auto 1.6rem; font-size: .92rem; opacity: .85; line-height: 2.1; }
-.lp-benefit small { display: block; margin-top: 1.2rem; font-size: .74rem; opacity: .55; }
-.lp-benefit .btn { min-width: 240px; background: var(--matcha-300); color: var(--ink); }
-
-.lp-cards { display: grid; gap: 1rem; margin-top: 2rem; }
-.lp-card { background: #fff; border: 1.8px solid var(--ink); border-radius: 22px; padding: 1.5rem; transition: transform .25s, box-shadow .25s; }
-.lp-card:hover { transform: translateY(-4px); box-shadow: 7px 7px 0 var(--matcha-300); }
-.lp-card i { font-size: 1.9rem; margin-bottom: 1rem; display: block; }
-.lp-card small { display: block; direction: ltr; text-align: right; font-size: .64rem; letter-spacing: .18em; color: var(--muted); margin-bottom: .4rem; }
-.lp-card h3 { font-size: 1.05rem; font-weight: 800; }
-.lp-card p { font-size: .86rem; color: #4d5545; margin-top: .4rem; line-height: 2; }
-@media (min-width: 900px) { .lp-cards { grid-template-columns: repeat(3, 1fr); } }
-
-.lp-steps { display: grid; gap: 1rem; margin-top: 2rem; counter-reset: s; }
-.lp-step { display: flex; gap: 1rem; background: var(--matcha-100); border-radius: 22px; padding: 1.3rem; }
-.lp-step .n { width: 46px; height: 46px; flex: none; border-radius: 15px; background: var(--matcha-700); color: #fff; display: grid; place-items: center; font-weight: 800; }
-.lp-step h3 { font-size: .98rem; font-weight: 800; }
-.lp-step p { font-size: .84rem; color: #4d5545; line-height: 2; margin-top: .2rem; }
-@media (min-width: 900px) { .lp-steps { grid-template-columns: repeat(3, 1fr); } }
-
-.lp-install { background: var(--matcha-200); border-radius: 32px; padding: 2rem 1.5rem; margin-inline: 1.1rem; display: grid; gap: 1.2rem; align-items: center; }
-.lp-install h2 { font-size: 1.4rem; font-weight: 800; }
-.lp-install p { font-size: .9rem; color: #3f4a35; line-height: 2; }
-.lp-install .btn { min-width: 220px; }
-@media (min-width: 900px) { .lp-install { grid-template-columns: 1fr auto; padding: 2.6rem 3rem; } }
-
-.lp-close { text-align: center; padding-block: 3.4rem 2rem; }
-.lp-close .btn { min-width: 260px; margin-top: 1.4rem; }
-.lp-foot { border-top: 1px solid var(--line); padding-block: 1.6rem calc(1.6rem + var(--safe-bottom)); }
-.lp-foot .lp-wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; font-size: .78rem; color: var(--muted); }
-.lp-foot img { max-height: 64px; width: auto; }
 </style>
 {% endblock %}
 
 {% block content %}
-<header class="lp-head">
-    <div class="lp-wrap">
-        <a href="#top" class="lp-brand">
-            <img src="{% static 'img/logo.png' %}" alt="logo">
-            <div>باشگاه مشتریان<small>PHARMACY CLUB</small></div>
-        </a>
-        <nav class="lp-nav">
-            <a href="#about">درباره باشگاه</a>
-            <a href="#benefit">مزیت ویژه</a>
-            <a href="#features">مزایای عضویت</a>
-            <a href="#steps">راهنمای عضویت</a>
-        </nav>
-        <a href="{% url 'login' %}" class="btn btn-dark" style="gap:1rem">ورود به پنل <i class="fas fa-arrow-left"></i></a>
+<main class="sp">
+    <div class="sp-main">
+        <div class="sp-logo"><img src="{% static 'img/logo-full.png' %}" alt="{{ PHARMACY_NAME }}"></div>
+        <h1>سلامتی،<br>با انتخاب درست<br>شروع می‌شود.</h1>
+        <p class="sp-sub">مکمل، مراقبت پوستی و مشاوره دارویی؛<br>مطمئن و تخصصی</p>
     </div>
-</header>
 
-<section class="lp-hero" id="top">
-    <div class="lp-wrap">
-        <div>
-            <div class="lp-logo-card"><img src="{% static 'img/logo.png' %}" alt="logo"></div>
-            <h1>سلامتی،<br>با انتخاب درست<br>شروع می‌شود.</h1>
-            <p>مراقبت از خود، از انتخاب‌های کوچک هر روز شروع می‌شود. باشگاه مشتریان داروخانه فضایی برای همراهی بیشتر، توجه به نیازهای سلامت و بهره‌مندی از مزایای ویژه در کنار شماست.</p>
-            <div class="lp-actions">
-                <a href="{% url 'login' %}" class="btn btn-dark">شروع کنید <i class="fas fa-arrow-left"></i></a>
-                <div class="lp-addr"><i class="fas fa-location-dot"></i> {{ PHARMACY_ADDRESS }}</div>
-            </div>
-            <span class="lp-tag">A HEALTHIER TOMORROW, TOGETHER</span>
+    <div class="sp-art" aria-hidden="true">
+        <div class="sp-script">زندگی<br>سالم‌تر<br>در کنار شما</div>
+        <div class="sp-leaf"><i class="fas fa-leaf"></i></div>
+    </div>
+
+    <div class="sp-cta">
+        <a href="{% url 'login' %}" class="btn btn-dark">شروع کنید <i class="fas fa-arrow-left"></i></a>
+        <div class="sp-addr"><i class="fas fa-location-dot"></i><span>{{ PHARMACY_ADDRESS_SHORT }}</span></div>
+        <div class="sp-foot">
+            <small>A HEALTHIER TOMORROW TOGETHER</small>
+            <b>داروخانه<br>{{ PHARMACY_NAME|cut:'داروخانه ' }}</b>
         </div>
-        <div class="lp-art"><img src="/media/medbox.png" alt="محصولات دارویی و بهداشتی داروخانه" fetchpriority="high"></div>
-    </div>
-</section>
-
-<section class="lp-sec" id="about">
-    <div class="lp-wrap lp-about">
-        <div>
-            <span class="lp-eyebrow">CARE STARTS WITH ATTENTION</span>
-            <h2>حال خوب،<br>از مراقبت‌های کوچک شروع می‌شود.</h2>
-            <p class="lead">از رسیدگی به سلامت روزمره تا انتخاب محصولات دارویی، بهداشتی و مراقبتی، هر قدم کوچک می‌تواند بخشی از توجه ما به خودمان باشد. باشگاه مشتریان با هدف قدردانی از همراهی شما شکل گرفته تا ارتباطی نزدیک‌تر و تجربه‌ای دلنشین‌تر در کنار داروخانه داشته باشید.</p>
+        <button type="button" class="sp-install" data-pwa-install hidden>نصب اپلیکیشن روی این دستگاه</button>
+        <div class="ios-steps" data-ios-steps style="color:var(--ink)">
+            در <b>Safari</b> دکمه‌ی اشتراک‌گذاری <i class="fas fa-arrow-up-from-bracket"></i> را بزنید و <b>Add to Home Screen</b> را انتخاب کنید.
         </div>
-        <img src="/media/aboutcare.png" alt="محصولات مرتبط با سلامت و مراقبت روزمره" loading="lazy">
+        <div class="sp-seal">{% include 'partials/enamad.html' %}</div>
     </div>
-</section>
-
-<section id="benefit">
-    <div class="lp-benefit">
-        <span class="lp-eyebrow" style="color:var(--matcha-300);text-align:center">A LITTLE EXTRA FOR OUR MEMBERS</span>
-        <h2>قدردانی از همراهی شما</h2>
-        <div class="num">۱,۰۰۰,۰۰۰</div>
-        <p>برای خریدهای واجد شرایط تا سقف یک میلیون تومان، تخفیف‌های در نظر گرفته‌شده در باشگاه مشتریان قابل استفاده است. برای آگاهی از جزئیات و شرایط این مزیت، به پنل اختصاصی خود مراجعه کنید.</p>
-        <a href="{% url 'login' %}" class="btn">مشاهده‌ی مزایای عضویت <i class="fas fa-arrow-left"></i></a>
-        <small>میزان تخفیف و شرایط استفاده، مطابق قوانین و پیشنهادهای فعال باشگاه مشتریان است.</small>
-    </div>
-</section>
-
-<section class="lp-sec" id="features">
-    <div class="lp-wrap">
-        <span class="lp-eyebrow">A CLUB THAT CARES</span>
-        <h2>عضویت در باشگاه،<br>چه چیزی به همراه دارد؟</h2>
-        <div class="lp-cards">
-            <div class="lp-card"><i class="fas fa-heart"></i><small>01 / CARE</small><h3>قدردانی از همراهی شما</h3><p>عضویت شما فرصتی برای ارتباط نزدیک‌تر با داروخانه و بهره‌مندی از توجه و مزایای ویژه‌ی اعضاست.</p></div>
-            <div class="lp-card"><i class="fas fa-tags"></i><small>02 / BENEFITS</small><h3>مزایای ویژه‌ی اعضا</h3><p>از شرایط تخفیف‌ها و پیشنهادهای اختصاصی باشگاه مطلع شوید و جزئیات آن‌ها را دنبال کنید.</p></div>
-            <div class="lp-card"><i class="fas fa-user-doctor"></i><small>03 / ACCOUNT</small><h3>پنل اختصاصی و ساده</h3><p>ثبت نسخه، گفت‌وگو با داروساز و وضعیت عضویت و مزایا را در یک فضای مشخص دنبال کنید.</p></div>
-        </div>
-    </div>
-</section>
-
-<section class="lp-sec" id="steps">
-    <div class="lp-wrap">
-        <span class="lp-eyebrow">A SIMPLE WAY TO JOIN</span>
-        <h2>شروع یک همراهی،<br>به همین سادگی.</h2>
-        <div class="lp-steps">
-            <div class="lp-step"><span class="n">۱</span><div><h3>ورود به باشگاه</h3><p>با شماره‌ی موبایل و کد تأیید وارد پنل اختصاصی باشگاه مشتریان شوید.</p></div></div>
-            <div class="lp-step"><span class="n">۲</span><div><h3>آشنایی با مزایا</h3><p>امکانات باشگاه، شرایط عضویت و مزایایی را که برای شما در نظر گرفته شده بررسی کنید.</p></div></div>
-            <div class="lp-step"><span class="n">۳</span><div><h3>همراهی و استفاده از مزایا</h3><p>از مزایای فعال باشگاه بهره‌مند شوید و جزئیات آن‌ها را در پنل خود دنبال کنید.</p></div></div>
-        </div>
-    </div>
-</section>
-
-<section data-install-card>
-    <div class="lp-install">
-        <div>
-            <h2><i class="fas fa-mobile-screen-button"></i> اپلیکیشن باشگاه مشتریان</h2>
-            <p>باشگاه را روی گوشی یا کامپیوتر نصب کنید تا سریع‌تر وارد شوید و اعلان نسخه و تخفیف‌ها را همان لحظه دریافت کنید.</p>
-            <div class="ios-steps" data-ios-steps style="margin-top:1rem">
-                ۱) در <b>Safari</b> دکمه‌ی اشتراک‌گذاری <i class="fas fa-arrow-up-from-bracket"></i> را بزنید.<br>
-                ۲) <b>Add to Home Screen</b> را انتخاب کنید.
-            </div>
-        </div>
-        <button type="button" class="btn btn-dark" data-pwa-install hidden>نصب اپلیکیشن <i class="fas fa-download"></i></button>
-    </div>
-</section>
-
-<section class="lp-close">
-    <div class="lp-wrap">
-        <span class="lp-eyebrow" style="text-align:center">A LITTLE MORE CARE, EVERY DAY</span>
-        <h2 style="font-size:1.9rem;font-weight:800;line-height:1.7">به جمع همراهان ما خوش آمدی.</h2>
-        <p class="lead" style="margin-inline:auto;color:#4d5545;font-size:.95rem;line-height:2.1;margin-top:.8rem;max-width:34rem">به باشگاه مشتریان داروخانه بپیوند و از مزایای ویژه‌ی اعضا بهره‌مند شو.</p>
-        <a href="{% url 'login' %}" class="btn btn-dark">ورود به باشگاه مشتریان <i class="fas fa-arrow-left"></i></a>
-    </div>
-</section>
-
-<footer class="lp-foot">
-    <div class="lp-wrap">
-        <span>© {{ PHARMACY_NAME }} — تمامی حقوق محفوظ است.</span>
-        {% include 'partials/enamad.html' %}
-    </div>
-</footer>
+</main>
 {% endblock %}

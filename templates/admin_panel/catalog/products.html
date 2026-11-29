@@ -1,0 +1,52 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}محصولات{% endblock %}
+{% block page_title %}<i class="fas fa-store"></i> محصولات فروشگاه{% endblock %}
+{% block content %}
+{% if messages %}{% for m in messages %}<div class="alert alert-{{ m.tags }}" style="margin-bottom:1rem">{{ m }}</div>{% endfor %}{% endif %}
+<div class="admin-card">
+  <div class="admin-card-header" style="gap:.8rem;flex-wrap:wrap">
+    <h3><i class="fas fa-box-open"></i> محصولاتی که روی صفحه نمایش داده می‌شوند</h3>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+      <form method="get">
+        <select name="category" class="form-select" onchange="this.form.submit()" style="min-height:38px;width:auto">
+          <option value="">همه‌ی دسته‌ها</option>
+          {% for c in categories %}<option value="{{ c.id }}" {% if current_cat == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </form>
+      <a href="{% url 'admin_product_new' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> محصول جدید</a>
+    </div>
+  </div>
+  {% if products %}
+  <div style="overflow-x:auto">
+  <table class="admin-table">
+    <thead><tr><th>عکس</th><th>نام محصول</th><th>دسته</th><th>ترتیب</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr>
+        <td><img src="{{ p.image.url }}" alt="" style="width:54px;height:54px;object-fit:contain;border-radius:10px;background:#f5f8ee"></td>
+        <td style="white-space:normal;max-width:none;min-width:240px"><strong dir="ltr" style="display:block;text-align:left;overflow:visible;white-space:normal">{{ p.name }}</strong><small style="color:#64748b;white-space:normal">{{ p.name_fa }}</small></td>
+        <td>{{ p.category.name }}</td>
+        <td>{{ p.order }}</td>
+        <td>
+          <form method="post" action="{% url 'admin_product_toggle' p.pk %}">{% csrf_token %}
+            <button class="btn btn-sm {% if p.is_active %}btn-secondary{% else %}btn-outline{% endif %}">
+              {% if p.is_active %}<i class="fas fa-eye"></i> نمایش{% else %}<i class="fas fa-eye-slash"></i> مخفی{% endif %}
+            </button>
+          </form>
+        </td>
+        <td style="white-space:nowrap">
+          <a href="{% url 'admin_product_edit' p.pk %}" class="btn btn-sm btn-secondary"><i class="fas fa-pen"></i> ویرایش</a>
+          <form method="post" action="{% url 'admin_product_delete' p.pk %}" style="display:inline" onsubmit="return confirm('این محصول حذف شود؟')">{% csrf_token %}
+            <button class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <div style="padding:2rem;text-align:center;color:#64748b">محصولی ثبت نشده است.</div>
+  {% endif %}
+</div>
+{% endblock %}

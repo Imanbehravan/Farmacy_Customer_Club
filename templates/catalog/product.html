@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }} | {{ PHARMACY_NAME }}{% endblock %}
+{% block content %}
+<div class="pagebar">
+    <a href="{{ category.get_absolute_url }}" aria-label="بازگشت"><i class="fas fa-arrow-left"></i></a>
+    <h1>{{ category.name }}</h1>
+    <a href="{% url 'notifications_page' %}" aria-label="اعلان‌ها"><i class="fas fa-bell"></i></a>
+</div>
+
+<div class="pd-wrap">
+  <div>
+    {% if product.hero_image %}
+    <div class="pd-hero"><img id="pdBig" src="{{ product.hero_image.url }}" alt="{{ product.name }}"></div>
+    {% else %}
+    <div class="pd-hero pd-compose">
+        <div class="pd-card"><img id="pdBig" src="{{ product.image.url }}" alt="{{ product.name }}"></div>
+        <div class="pd-tag">
+            <span>{{ category.detail_tagline|default:category.name }}</span>
+            <i class="fas fa-leaf"></i>
+        </div>
+        {% if category.banner_note %}<div class="pd-note">{{ category.banner_note }}</div>{% endif %}
+    </div>
+    {% endif %}
+
+    {% if gallery|length > 1 %}
+    <div class="pd-thumbs">
+        <button type="button" class="pd-next" aria-label="بعدی" onclick="document.getElementById('pdRow').scrollBy({left:160,behavior:'smooth'})"><i class="fas fa-chevron-right"></i></button>
+        <div class="row" id="pdRow">
+            {% for thumb, big in gallery %}
+            <button type="button" class="pd-thumb {% if forloop.first %}active{% endif %}" data-big="{{ big.url }}"><img src="{{ thumb.url }}" alt=""></button>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="pd-body">
+    <h2 class="pd-name">{{ product.name }}</h2>
+    {% if product.name_fa %}<p class="pd-fa">{{ product.name_fa }}</p>{% endif %}
+    {% if product.description %}<p class="pd-desc">{{ product.description }}</p>{% endif %}
+    <div class="pd-cta">
+        <a class="btn btn-dark" href="{% url 'user_chat' %}?ask={{ product.pk }}">پرسش از داروساز <i class="fas fa-arrow-left"></i></a>
+    </div>
+    <div class="pd-info">
+        <div><i class="fas fa-leaf"></i>انتخاب آگاهانه</div>
+        <div><i class="fas fa-user-doctor"></i>مشاوره تخصصی</div>
+        <div><i class="fas fa-truck-fast"></i>ارسال رایگان در بیرجند</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.pd-thumb').forEach(function (t) {
+  t.addEventListener('click', function () {
+    document.querySelectorAll('.pd-thumb').forEach(function (x) { x.classList.toggle('active', x === t); });
+    document.getElementById('pdBig').src = t.dataset.big;
+  });
+});
+</script>
+{% endblock %}
