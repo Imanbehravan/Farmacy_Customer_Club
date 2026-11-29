@@ -1,5 +1,0 @@
-# این خطوط را به انتهای فایل .env خودتان (روی سرور هم) اضافه کنید؛ فایل .env را جایگزین نکنید.
-VAPID_PUBLIC_KEY=BN_AF_RJItAD64xct31hpQ-GaIPfmSTo9Vr23NuwCArsoJDaztnCke1okqNnIacHqgqs22nYQAzyUyOtQ8Mckws
-VAPID_PRIVATE_KEY=QPTV_5KWDUP14aATIC3yNu1_bLT68VfONqs5uPf-FAw
-VAPID_ADMIN_EMAIL=admin@fshpharmacy.app
-#PUSH_PROXY_URL=
