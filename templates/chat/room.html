@@ -129,4 +129,11 @@ msgs.scrollTop = msgs.scrollHeight;
 connectWS();
 </script>
 {% endblock %}
+<script>
+(function () {
+  var text = "{{ prefill|escapejs }}";
+  var input = document.getElementById('chatInput');
+  if (text && input && !input.value) { input.value = text; input.focus(); }
+})();
+</script>
 {% endblock %}

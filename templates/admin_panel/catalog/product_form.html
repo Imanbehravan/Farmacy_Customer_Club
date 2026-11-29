@@ -1,0 +1,44 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}{% if product %}ویرایش محصول{% else %}محصول جدید{% endif %}{% endblock %}
+{% block page_title %}<i class="fas fa-box-open"></i> {% if product %}ویرایش «{{ product.name }}»{% else %}افزودن محصول{% endif %}{% endblock %}
+{% block content %}
+<div class="admin-card" style="max-width:820px">
+  <form method="post" enctype="multipart/form-data" style="padding:1.3rem">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      {% if field.name == 'is_active' %}
+      <div class="form-group"><label style="display:flex;gap:.6rem;align-items:center;cursor:pointer">{{ field }} {{ field.label }}</label></div>
+      {% else %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span style="color:#ef4444">*</span>{% endif %}</label>
+        {% if field.name == 'image' and product and product.image %}<div style="margin-bottom:.5rem"><img src="{{ product.image.url }}" alt="" style="height:90px;border-radius:12px;background:#f5f8ee;object-fit:contain"></div>{% endif %}
+        {% if field.name == 'hero_image' and product and product.hero_image %}<div style="margin-bottom:.5rem"><img src="{{ product.hero_image.url }}" alt="" style="height:90px;border-radius:12px"></div>{% endif %}
+        {{ field }}
+        {% if field.help_text %}<span class="form-hint">{{ field.help_text }}</span>{% endif %}
+        {% for e in field.errors %}<span class="form-hint" style="color:#c0392b">{{ e }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+
+    {% if gallery %}
+    <div class="form-group">
+      <label>عکس‌های گالری فعلی (تیک بزنید تا حذف شود)</label>
+      <div style="display:flex;gap:.8rem;flex-wrap:wrap">
+        {% for g in gallery %}
+        <label style="display:grid;gap:.3rem;text-align:center;font-size:.72rem;cursor:pointer">
+          <img src="{{ g.image.url }}" alt="" style="width:84px;height:84px;object-fit:contain;border-radius:12px;background:#f5f8ee;border:1px solid #dfe6d1">
+          <span><input type="checkbox" name="delete_images" value="{{ g.pk }}"> حذف</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div style="display:flex;gap:.7rem;margin-top:1rem">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk"></i> ذخیره</button>
+      <a href="{% url 'admin_products' %}" class="btn btn-secondary">انصراف</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

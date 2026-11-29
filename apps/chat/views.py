@@ -16,10 +16,18 @@ class UserChatView(View):
         messages = ChatMessage.objects.filter(room=room).order_by('created_at')
         # Mark admin messages as read
         ChatMessage.objects.filter(room=room, is_from_admin=True, is_read=False).update(is_read=True)
+        prefill = ''
+        ask = request.GET.get('ask', '')
+        if ask.isdigit():
+            from apps.catalog.models import Product
+            product = Product.objects.filter(pk=int(ask), is_active=True).first()
+            if product:
+                prefill = f'سلام، درباره‌ی «{product.name}» سؤال دارم.'
         return render(request, 'chat/room.html', {
             'room': room,
             'chat_messages': messages,
             'ws_url': f'/ws/chat/',
+            'prefill': prefill,
         })
 
 

@@ -85,3 +85,9 @@ document.addEventListener('keydown', function (e) {
     closePrescriptionModal();
   }
 });
+
+// منوی کشویی
+document.addEventListener('click', function (e) {
+  if (e.target.closest('[data-drawer-open]')) document.body.classList.add('drawer-open');
+  else if (e.target.closest('[data-drawer-close]')) document.body.classList.remove('drawer-open');
+});

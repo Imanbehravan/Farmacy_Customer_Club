@@ -60,6 +60,24 @@
         <span>کمپین‌های تخفیف</span>
       </a>
 
+      <a href="{% url 'admin_products' %}"
+         class="nav-item {% if 'product' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fas fa-store"></i>
+        <span>محصولات</span>
+      </a>
+
+      <a href="{% url 'admin_categories' %}"
+         class="nav-item {% if 'admin_categor' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fas fa-layer-group"></i>
+        <span>دسته‌بندی‌ها</span>
+      </a>
+
+      <a href="{% url 'admin_banners' %}"
+         class="nav-item {% if 'banner' in request.resolver_match.url_name %}active{% endif %}">
+        <i class="fas fa-image"></i>
+        <span>بنرها</span>
+      </a>
+
       <a href="{% url 'admin_broadcast' %}"
          class="nav-item {% if request.resolver_match.url_name == 'admin_broadcast' %}active{% endif %}">
         <i class="fas fa-bullhorn"></i>
