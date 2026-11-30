@@ -62,6 +62,13 @@
         <span>کمپین‌های تخفیف</span>
       </a>
 
+      <a href="{% url 'customer_ranking:ranking' %}"
+        class="nav-item {% if request.resolver_match.app_name == 'customer_ranking' %}active{% endif %}">
+          <i class="fas fa-crown"></i>
+          <span>مشتریان وفادار</span>
+      </a>
+
+
       <a href="{% url 'admin_broadcast' %}"
          class="nav-item {% if request.resolver_match.url_name == 'admin_broadcast' %}active{% endif %}">
         <i class="fas fa-bullhorn"></i>

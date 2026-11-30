@@ -1,7 +1,7 @@
 {% extends "admin_panel/base.html" %}
 
 {% block title %}گزارش مالی{% endblock %}
-{% block page_title %}گزارش فروش نسخه‌ها{% endblock %}
+{% block page_title %}گزارش مالی و فروش فاکتورها{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -38,7 +38,9 @@
         grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
         gap: 16px;
     }
-    .sales-report .filters input {
+    .sales-report .filters input,
+    .sales-report .filters select {
+        width: 100%;
         padding: 9px 12px;
         border: 1px solid var(--border);
         border-radius: 8px;
@@ -46,6 +48,15 @@
         font-size: 14px;
         background: #fafafa;
     }
+
+    .sales-report .filters input:focus,
+    .sales-report .filters select:focus {
+        outline: none;
+        border-color: var(--primary);
+        background: #fff;
+        box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    
     .sales-report .filters input:focus {
         outline: none;
         border-color: var(--primary);
@@ -121,6 +132,7 @@
                 <p>{{ filter.form.min_amount.label_tag }} {{ filter.form.min_amount }}</p>
                 <p>{{ filter.form.max_amount.label_tag }} {{ filter.form.max_amount }}</p>
                 <p>{{ filter.form.phone.label_tag }} {{ filter.form.phone }}</p>
+                <p>{{ filter.form.sales_type.label_tag }} {{ filter.form.sales_type }}</p>
             </div>
             <div class="actions">
                 <button type="submit" class="btn">اعمال فیلتر</button>
@@ -134,24 +146,36 @@
         </form>
     </div>
 
+
     <div class="summary">
+
         <div class="stat orange">
-            <div class="label">تعداد نسخه‌ها</div>
+            <div class="label">تعداد فاکتورهای ثبت‌شده</div>
             <div class="value">{{ summary.count|default:0 }}</div>
         </div>
+
         <div class="stat">
-            <div class="label">مبلغ نسخه‌ها (بدون تخفیف)</div>
-            <div class="value">{{ summary.before_discount|default:0 }}</div>
+            <div class="label">مجموع مبلغ دارو پس از بیمه</div>
+            <div class="value">{{ summary.medicine_total|default:0|floatformat:0 }}</div>
         </div>
+
+        <div class="stat">
+            <div class="label">مجموع فروش آرایشی و بهداشتی</div>
+            <div class="value">{{ summary.cosmetic_total|default:0|floatformat:0 }}</div>
+        </div>
+
         <div class="stat red">
-            <div class="label">مجموع تخفیف / سهم بیمه</div>
-            <div class="value">{{ summary.discount|default:0 }}</div>
+            <div class="label">مجموع تخفیف‌های اعمال‌شده</div>
+            <div class="value">{{ summary.discount|default:0|floatformat:0 }}</div>
         </div>
+
         <div class="stat green">
-            <div class="label">پرداختی نهایی بیماران</div>
-            <div class="value">{{ summary.total|default:0 }}</div>
+            <div class="label">مجموع مبلغ نهایی فاکتورها</div>
+            <div class="value">{{ summary.total|default:0|floatformat:0 }}</div>
         </div>
+
     </div>
+
 
     <div class="grid">
         <div class="panel">
@@ -160,7 +184,7 @@
                 <thead>
                     <tr>
                         <th>ماه</th>
-                        <th>تعداد خرید</th>
+                        <th>تعداد فاکتور </th>
                         <th>مبلغ فروش</th>
                         <th>تغییر</th>
                     </tr>
@@ -224,7 +248,7 @@
         data: {
             labels: [],
             datasets: [{
-                label: 'مبلغ فروش (تومان)',
+                label: 'مبلغ فروش بر اساس (تومان)',
                 data: [],
                 backgroundColor: 'rgba(79,70,229,0.75)',
                 borderColor: '#4f46e5',

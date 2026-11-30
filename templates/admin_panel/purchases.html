@@ -1,477 +1,1125 @@
+
 {% extends 'admin_panel/base.html' %}
 {% load jalali_tags %}
-{% block title %}ثبت خرید و اعمال تخفیف{% endblock %}
-{% block page_title %}<i class="fas fa-shopping-cart"></i> باشگاه مشتریان — ثبت خرید{% endblock %}
+
+{% block title %}صدور فاکتور{% endblock %}
+{% block page_title %}
+<i class="fas fa-file-invoice"></i> باشگاه مشتریان — صدور فاکتور
+{% endblock %}
 
 {% block content %}
 
-<!-- ══════════════════════════════════════════════
-     STEP 1 — جستجوی کاربر
-     ══════════════════════════════════════════════ -->
-<div class="admin-card" style="margin-bottom:1.2rem">
-  <div class="admin-card-header">
-    <h3><span class="step-badge">۱</span> جستجوی کاربر</h3>
-  </div>
-  <div style="padding:1.2rem;display:flex;gap:.8rem;align-items:flex-end">
-    <div class="form-group" style="margin:0;flex:1;max-width:320px">
-      <label>شماره موبایل کاربر</label>
-      <input type="tel" id="searchPhone" class="form-input"
-        placeholder="09XXXXXXXXX" dir="ltr" maxlength="11">
+<!-- STEP 1: جستجوی مشتری -->
+<div class="admin-card section-card">
+    <div class="admin-card-header">
+        <h3><span class="step-badge">۱</span> جستجوی مشتری</h3>
     </div>
-    <button onclick="searchUser()" class="btn btn-primary">
-      <i class="fas fa-search"></i> جستجو
-    </button>
-    <span id="searchStatus" style="font-size:.82rem;color:#64748b"></span>
-  </div>
 
-  <!-- User info card — hidden until found -->
-  <div id="userInfoCard" style="display:none;padding:0 1.2rem 1.2rem">
-    <div class="user-info-strip">
-      <div class="user-info-avatar"><i class="fas fa-user-circle"></i></div>
-      <div class="user-info-details">
-        <strong id="uiName"></strong>
-        <span dir="ltr" id="uiPhone"></span>
-      </div>
-      <div class="user-info-stats">
-        <div class="ui-stat">
-          <span class="ui-stat-label">خرید این ماه</span>
-          <span class="ui-stat-value" id="uiMonthly"></span>
+    <div class="section-body">
+        <div class="search-row">
+            <div class="form-group">
+                <label>شماره موبایل مشتری</label>
+                <input type="tel" id="searchPhone" class="form-input"
+                       placeholder="09XXXXXXXXX" dir="ltr" maxlength="11">
+            </div>
+
+            <button type="button" onclick="searchUser()" class="btn btn-primary">
+                <i class="fas fa-search"></i> جستجو
+            </button>
+
+            <span id="searchStatus"></span>
         </div>
-        <div class="ui-stat">
-          <span class="ui-stat-label">تا هدف باقی‌مانده</span>
-          <span class="ui-stat-value" id="uiRemaining"></span>
+
+        <div id="userInfoCard" style="display:none">
+            <div class="user-info-strip">
+                <div class="user-info-avatar">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+
+                <div class="user-info-details">
+                    <strong id="uiName"></strong>
+                    <span dir="ltr" id="uiPhone"></span>
+                </div>
+
+                <div class="user-info-stats">
+                    <div class="ui-stat">
+                        <span class="ui-stat-label">خرید این ماه</span>
+                        <span class="ui-stat-value" id="uiMonthly"></span>
+                    </div>
+                    <div class="ui-stat">
+                        <span class="ui-stat-label">تا هدف باقی‌مانده</span>
+                        <span class="ui-stat-value" id="uiRemaining"></span>
+                    </div>
+                </div>
+
+                <div id="loyaltyBadge" class="loyalty-badge" style="display:none">
+                    <i class="fas fa-star"></i>
+                    <span id="loyaltyText"></span>
+                </div>
+            </div>
+
+            <div class="progress-wrapper">
+                <div class="progress-label">
+                    <span>پیشرفت باشگاه مشتریان این ماه</span>
+                    <span id="progressPct"></span>
+                </div>
+                <div class="progress-track">
+                    <div id="progressBar" class="progress-bar"></div>
+                </div>
+            </div>
         </div>
-      </div>
-      <!-- Active loyalty discount badge -->
-      <div id="loyaltyBadge" style="display:none" class="loyalty-badge">
-        <i class="fas fa-star"></i>
-        <span id="loyaltyText"></span>
-      </div>
     </div>
-
-    <!-- Monthly progress bar -->
-    <div style="margin-top:.8rem">
-      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:#64748b;margin-bottom:.3rem">
-        <span>پیشرفت باشگاه مشتریان این ماه</span>
-        <span id="progressPct"></span>
-      </div>
-      <div style="height:8px;background:#e8f0ec;border-radius:4px;overflow:hidden">
-        <div id="progressBar" style="height:100%;background:linear-gradient(90deg,#1a7a4a,#2dbe78);border-radius:4px;transition:width .6s ease;width:0%"></div>
-      </div>
-    </div>
-  </div>
 </div>
 
-<!-- ══════════════════════════════════════════════
-     STEP 2 — اطلاعات خرید
-     ══════════════════════════════════════════════ -->
-<div id="purchaseFormCard" style="display:none" class="admin-card" style="margin-bottom:1.2rem">
-  <div class="admin-card-header">
-    <h3><span class="step-badge">۲</span> اطلاعات خرید</h3>
-  </div>
-  <div style="padding:1.2rem">
-    <div class="purchase-fields-grid">
+<!-- STEP 2: انتخاب نسخه -->
+<div id="purchaseFormCard" class="admin-card section-card" style="display:none">
+    <div class="admin-card-header">
+        <h3><span class="step-badge">۲</span> انتخاب نسخه</h3>
+    </div>
 
-      <div class="form-group">
-        <label><i class="fas fa-toman"></i> مبلغ اصلی (قبل از تخفیف) <span style="color:#ef4444">*</span></label>
-        <input type="number" id="originalAmount" class="form-input"
-          placeholder="مثال: 500000" min="1000" oninput="recalculate()">
-        <span class="form-hint" id="originalPreview"></span>
-      </div>
-
-      <div class="form-group">
-        <label><i class="fas fa-prescription-bottle-alt"></i> نوع اقلام</label>
-        <div class="type-toggle">
-          <label class="toggle-opt" id="optNormal">
-            <input type="radio" name="item_type" value="normal" checked onchange="onTypeChange()">
-            <span><i class="fas fa-pills"></i> دارویی / عمومی</span>
-          </label>
-          <label class="toggle-opt" id="optCosmetic">
-            <input type="radio" name="item_type" value="cosmetic" onchange="onTypeChange()">
-            <span><i class="fas fa-spa"></i> آرایشی-بهداشتی</span>
-          </label>
+    <div class="section-body">
+        <div class="form-group">
+            <label>نسخه‌های آماده تحویل امروز</label>
+            <select id="prescriptionSelect" class="form-input"
+                    onchange="selectPrescription()">
+                <option value="">بدون نسخه / فقط خرید آرایشی و بهداشتی</option>
+            </select>
+            <small class="form-hint">
+                فقط نسخه‌های امروز با وضعیت آماده تحویل نمایش داده می‌شوند.
+            </small>
         </div>
-      </div>
 
-      <div class="form-group">
-        <label><i class="fas fa-file-prescription"></i> شناسه نسخه (اختیاری)</label>
-        <input type="number" id="prescriptionId" class="form-input" placeholder="ID نسخه در صورت وجود">
-      </div>
+        <div id="prescriptionDetails" class="prescription-box" style="display:none">
+            <div class="prescription-header">
+                <strong>
+                    <i class="fas fa-file-prescription"></i>
+                    اطلاعات نسخه انتخاب‌شده
+                </strong>
+                <span id="prescriptionTracking"></span>
+            </div>
 
-      <div class="form-group">
-        <label><i class="fas fa-tag"></i> توضیحات</label>
-        <input type="text" id="descriptionInput" class="form-input"
-          placeholder="مثال: داروهای مزمن، شامپو و کرم">
-      </div>
+            <div id="prescriptionItems"></div>
 
+            <div class="medicine-total">
+                <span>مبلغ نهایی دارو پس از بیمه:</span>
+                <strong id="medicineAmount"></strong>
+            </div>
+        </div>
+
+        <div id="noPrescriptionMessage" class="info-message">
+            <i class="fas fa-info-circle"></i>
+            در صورت نداشتن نسخه، می‌توانید فاکتور اقلام آرایشی و بهداشتی صادر کنید.
+        </div>
     </div>
-  </div>
 </div>
 
-<!-- ══════════════════════════════════════════════
-     STEP 3 — اعمال تخفیف
-     ══════════════════════════════════════════════ -->
-<div id="discountCard" style="display:none" class="admin-card" style="margin-bottom:1.2rem">
-  <div class="admin-card-header">
-    <h3><span class="step-badge">۳</span> اعمال تخفیف (اختیاری)</h3>
-    <span style="font-size:.75rem;color:#64748b">فقط برای اقلام آرایشی-بهداشتی قابل اعمال است</span>
-  </div>
-  <div style="padding:1.2rem" id="discountOptions">
-    <!-- filled dynamically -->
-  </div>
-</div>
+<!-- STEP 3: اقلام آرایشی -->
+<div id="cosmeticCard" class="admin-card section-card" style="display:none">
+    <div class="admin-card-header">
+        <h3><span class="step-badge">۳</span> اقلام آرایشی و بهداشتی</h3>
 
-<!-- ══════════════════════════════════════════════
-     STEP 4 — خلاصه و تأیید نهایی
-     ══════════════════════════════════════════════ -->
-<div id="summaryCard" style="display:none" class="admin-card" style="margin-bottom:1.5rem">
-  <div class="admin-card-header">
-    <h3><span class="step-badge">۴</span> خلاصه و تأیید نهایی</h3>
-  </div>
-  <div style="padding:1.2rem">
-    <div class="summary-box" id="summaryBox"><!-- filled dynamically --></div>
-    <div style="margin-top:1.2rem;display:flex;gap:.8rem">
-      <button onclick="submitPurchase()" class="btn btn-success" style="min-width:200px">
-        <i class="fas fa-check-circle"></i> ثبت نهایی خرید
-      </button>
-      <button onclick="resetForm()" class="btn btn-secondary">
-        <i class="fas fa-redo"></i> شروع مجدد
-      </button>
+        <button type="button" class="btn btn-sm btn-primary" onclick="addItem()">
+            <i class="fas fa-plus"></i> افزودن کالا
+        </button>
     </div>
-  </div>
+
+    <div class="section-body">
+        <p class="form-hint">
+            کالاها را با تعداد و قیمت واحد به تومان وارد کنید.
+        </p>
+
+        <div class="items-table-wrap">
+            <table class="items-table">
+                <thead>
+                    <tr>
+                        <th>نام کالا</th>
+                        <th>تعداد</th>
+                        <th>قیمت واحد (تومان)</th>
+                        <th>قیمت کل (تومان)</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="itemsBody"></tbody>
+            </table>
+        </div>
+
+        <div class="cosmetic-total">
+            <span>جمع اقلام آرایشی و بهداشتی:</span>
+            <strong id="cosmeticTotal">۰ تومان</strong>
+        </div>
+    </div>
 </div>
 
-<!-- Hidden real form (submitted by JS) -->
-<form id="realForm" method="post" action="{% url 'admin_purchases' %}" style="display:none">
-  {% csrf_token %}
-  <input type="hidden" name="phone_number"        id="fPhone">
-  <input type="hidden" name="original_amount"     id="fOriginal">
-  <input type="hidden" name="final_amount"        id="fFinal">
-  <input type="hidden" name="discount_percentage" id="fDiscPct">
-  <input type="hidden" name="discount_source"     id="fDiscSrc">
-  <input type="hidden" name="loyalty_discount_id" id="fLoyaltyId">
-  <input type="hidden" name="campaign_id"         id="fCampaignId">
-  <input type="hidden" name="is_cosmetic"         id="fIsCosmetic">
-  <input type="hidden" name="prescription_id"     id="fPrescription">
-  <input type="hidden" name="description"         id="fDescription">
+<!-- توضیحات -->
+<div id="descriptionCard" class="admin-card section-card" style="display:none">
+    <div class="admin-card-header">
+        <h3><span class="step-badge">۴</span> توضیحات فاکتور</h3>
+    </div>
+    <div class="section-body">
+        <div class="form-group">
+            <label>توضیحات (اختیاری)</label>
+            <input type="text" id="descriptionInput" class="form-input"
+                   maxlength="255" placeholder="توضیحات مربوط به خرید">
+        </div>
+    </div>
+</div>
+
+<!-- STEP 5: تخفیف -->
+<div id="discountCard" class="admin-card section-card" style="display:none">
+    <div class="admin-card-header">
+        <h3><span class="step-badge">۵</span> تخفیف اقلام آرایشی</h3>
+        <span class="form-hint">تخفیف روی مبلغ دارو اعمال نمی‌شود.</span>
+    </div>
+
+    <div class="section-body" id="discountOptions"></div>
+</div>
+
+<!-- STEP 6: خلاصه فاکتور -->
+<div id="summaryCard" class="admin-card section-card" style="display:none">
+    <div class="admin-card-header">
+        <h3><span class="step-badge">۶</span> خلاصه فاکتور</h3>
+    </div>
+
+    <div class="section-body">
+        <div class="summary-box" id="summaryBox"></div>
+
+        <div class="form-actions">
+            <button type="button" onclick="submitPurchase()"
+                    class="btn btn-success" id="submitButton">
+                <i class="fas fa-check-circle"></i> ثبت نهایی فاکتور
+            </button>
+
+            <button type="button" onclick="resetForm()" class="btn btn-secondary">
+                <i class="fas fa-redo"></i> شروع مجدد
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- فرم واقعی ارسال -->
+<form id="realForm" method="post"
+      action="{% url 'admin_purchases' %}" style="display:none">
+    {% csrf_token %}
+
+    <input type="hidden" name="phone_number" id="fPhone">
+    <input type="hidden" name="prescription_id" id="fPrescription">
+    <input type="hidden" name="description" id="fDescription">
+    <input type="hidden" name="discount_source" id="fDiscSrc">
+    <input type="hidden" name="loyalty_discount_id" id="fLoyaltyId">
+    <input type="hidden" name="campaign_id" id="fCampaignId">
 </form>
 
 <hr style="margin:1.5rem 0;border-color:#f0f4f8">
 
-<!-- ══════════════════════════════════════════════
-     تاریخچه خریدها
-     ══════════════════════════════════════════════ -->
+<!-- تاریخچه فاکتورها -->
 <div class="admin-card">
-  <div class="admin-card-header">
-    <h3><i class="fas fa-history"></i> آخرین خریدهای ثبت‌شده</h3>
-    <a href="{% url 'admin_campaigns' %}" class="btn btn-sm btn-outline">
-      <i class="fas fa-percent"></i> مدیریت کمپین‌های تخفیف
-    </a>
-  </div>
-  <div class="table-wrap">
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th>#</th><th>موبایل</th><th>مبلغ اصلی</th><th>تخفیف</th>
-          <th>مبلغ نهایی</th><th>نوع</th><th>منبع تخفیف</th><th>تاریخ</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for p in purchases %}
-        <tr>
-          <td>{{ forloop.counter }}</td>
-          <td dir="ltr">{{ p.user.phone_number }}</td>
-          <td>
-            {% if p.discount_percentage %}
-            <span style="text-decoration:line-through;color:#94a3b8">{{ p.original_amount|floatformat:0 }}</span>
-            {% else %}
-            {{ p.original_amount|floatformat:0 }}
-            {% endif %}
-          </td>
-          <td>
-            {% if p.discount_percentage %}
-            <span class="status-badge badge-success">{{ p.discount_percentage }}٪</span>
-            {% else %}<span style="color:#94a3b8">—</span>{% endif %}
-          </td>
-          <td><strong>{{ p.amount|floatformat:0 }}</strong></td>
-          <td>
-            {% if p.is_cosmetic %}
-            <span class="status-badge badge-info"><i class="fas fa-spa"></i> آرایشی</span>
-            {% else %}
-            <span style="color:#64748b;font-size:.75rem">دارویی</span>{% endif %}
-          </td>
-          <td>
-            {% if p.discount_source == 'loyalty' %}
-            <span class="status-badge badge-warning"><i class="fas fa-star"></i> باشگاه</span>
-            {% elif p.discount_source == 'campaign' %}
-            <span class="status-badge badge-info"><i class="fas fa-bullhorn"></i> کمپین</span>
-            {% else %}<span style="color:#94a3b8">—</span>{% endif %}
-          </td>
-          <td style="white-space:nowrap;font-size:.78rem">
-            {{ p.purchase_date|jalali:"%Y/%m/%d" }}<br>
-            <span style="color:#94a3b8">{{ p.purchase_date|time:"H:i" }}</span>
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="8" class="empty-row">هنوز خریدی ثبت نشده</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+    <div class="admin-card-header">
+        <h3><i class="fas fa-history"></i> آخرین فاکتورهای ثبت‌شده</h3>
+
+        <a href="{% url 'admin_campaigns' %}" class="btn btn-sm btn-outline">
+            <i class="fas fa-percent"></i> مدیریت کمپین‌ها
+        </a>
+    </div>
+
+    <div class="table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>موبایل</th>
+                    <th>مبلغ دارو</th>
+                    <th>مبلغ آرایشی</th>
+                    <th>تخفیف</th>
+                    <th>مبلغ نهایی</th>
+                    <th>منبع تخفیف</th>
+                    <th>تاریخ</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for p in purchases %}
+                <tr>
+                    <td>{{ forloop.counter }}</td>
+                    <td dir="ltr">{{ p.user.phone_number }}</td>
+                    <td>{{ p.medicine_amount|floatformat:0 }}</td>
+                    <td>{{ p.cosmetic_amount|floatformat:0 }}</td>
+                    <td>
+                        {% if p.discount_amount %}
+                            <span class="status-badge badge-success">
+                                {{ p.discount_amount|floatformat:0 }}
+                                ({{ p.discount_percentage }}٪)
+                            </span>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ p.amount|floatformat:0 }}</strong></td>
+                    <td>
+                        {% if p.discount_source == 'loyalty' %}
+                            باشگاه
+                        {% elif p.discount_source == 'campaign' %}
+                            کمپین
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td style="white-space:nowrap">
+                        {{ p.purchase_date|jalali:"%Y/%m/%d" }}
+                        <br>
+                        <span style="color:#94a3b8">
+                            {{ p.purchase_date|time:"H:i" }}
+                        </span>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8" class="empty-row">هنوز فاکتوری ثبت نشده است.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
+
+{% endblock %}
 
 {% block extra_css %}
 <style>
-.step-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#1a7a4a;color:#fff;font-size:.75rem;font-weight:700;margin-left:.5rem;flex-shrink:0}
-/* User info strip */
-.user-info-strip{display:flex;align-items:center;gap:1rem;background:#f0fff7;border:1.5px solid #a7f3d0;border-radius:10px;padding:1rem;flex-wrap:wrap}
-.user-info-avatar{font-size:2.2rem;color:#1a7a4a;flex-shrink:0}
-.user-info-details strong{display:block;font-size:.95rem}
-.user-info-details span{font-size:.8rem;color:#64748b}
-.user-info-stats{display:flex;gap:1.2rem;margin-right:auto}
-.ui-stat{text-align:center}
-.ui-stat-label{display:block;font-size:.7rem;color:#64748b}
-.ui-stat-value{font-size:.95rem;font-weight:700;color:#1a7a4a}
-.loyalty-badge{background:#fffbeb;border:1.5px solid #fde68a;color:#92400e;border-radius:20px;padding:.3rem .9rem;font-size:.78rem;font-weight:600;display:flex;align-items:center;gap:.4rem}
-/* Purchase fields */
-.purchase-fields-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1rem}
-/* Type toggle */
-.type-toggle{display:flex;gap:.5rem}
-.toggle-opt{flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;padding:.6rem;border:1.5px solid #e2e8f0;border-radius:8px;cursor:pointer;font-size:.82rem;font-weight:600;transition:all .2s}
-.toggle-opt:has(input:checked){border-color:#1a7a4a;background:#f0fff7;color:#1a7a4a}
-.toggle-opt input{display:none}
-/* Discount options */
-.discount-option{border:1.5px solid #e2e8f0;border-radius:10px;padding:1rem;cursor:pointer;transition:all .2s;margin-bottom:.7rem;display:flex;align-items:center;gap:.9rem}
-.discount-option:hover{border-color:#1a7a4a;background:#f8fffe}
-.discount-option.selected{border-color:#1a7a4a;background:#f0fff7}
-.discount-option.no-disc{border-style:dashed}
-.disc-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0}
-.disc-loyalty-icon{background:#fffbeb;color:#f59e0b}
-.disc-campaign-icon{background:#eff6ff;color:#3b82f6}
-.disc-none-icon{background:#f1f5f9;color:#94a3b8}
-.disc-info h4{font-size:.88rem;font-weight:700;margin-bottom:.2rem}
-.disc-info p{font-size:.75rem;color:#64748b;margin:0}
-.disc-pct-badge{margin-right:auto;font-size:1.3rem;font-weight:800;color:#1a7a4a}
-/* Summary box */
-.summary-box{background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;padding:1.2rem}
-.summary-row{display:flex;justify-content:space-between;align-items:center;padding:.5rem 0;border-bottom:1px solid #f0f4f8;font-size:.88rem}
-.summary-row:last-child{border-bottom:none;padding-top:.8rem;margin-top:.3rem}
-.summary-row.total{font-size:1.05rem;font-weight:800;color:#1a7a4a}
-.saving-chip{background:#ecfdf5;color:#065f46;font-size:.75rem;font-weight:700;padding:.2rem .6rem;border-radius:20px}
-@media(max-width:900px){.purchase-fields-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.purchase-fields-grid{grid-template-columns:1fr}.user-info-stats{flex-direction:column;gap:.4rem}}
+.step-badge {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:25px;
+    height:25px;
+    border-radius:50%;
+    background:#1a7a4a;
+    color:white;
+    font-size:.78rem;
+    margin-left:.5rem;
+}
+
+.section-card { margin-bottom:1.2rem; }
+.section-body { padding:1.2rem; }
+
+.search-row {
+    display:flex;
+    align-items:flex-end;
+    gap:.8rem;
+    flex-wrap:wrap;
+}
+
+.search-row .form-group {
+    margin:0;
+    width:300px;
+    max-width:100%;
+}
+
+#searchStatus { font-size:.82rem; }
+
+.user-info-strip {
+    display:flex;
+    align-items:center;
+    gap:1rem;
+    background:#f0fff7;
+    border:1px solid #a7f3d0;
+    border-radius:10px;
+    padding:1rem;
+    flex-wrap:wrap;
+}
+
+.user-info-avatar { font-size:2.2rem;color:#1a7a4a; }
+.user-info-details strong { display:block; }
+.user-info-details span { color:#64748b;font-size:.8rem; }
+
+.user-info-stats {
+    display:flex;
+    gap:1.2rem;
+    margin-right:auto;
+}
+
+.ui-stat { text-align:center; }
+.ui-stat-label { display:block;font-size:.72rem;color:#64748b; }
+.ui-stat-value { font-weight:700;color:#1a7a4a; }
+
+.loyalty-badge {
+    background:#fffbeb;
+    border:1px solid #fde68a;
+    color:#92400e;
+    border-radius:20px;
+    padding:.4rem .8rem;
+    font-size:.78rem;
+}
+
+.progress-wrapper { margin-top:1rem; }
+.progress-label {
+    display:flex;
+    justify-content:space-between;
+    font-size:.75rem;
+    color:#64748b;
+    margin-bottom:.4rem;
+}
+.progress-track {
+    height:8px;
+    background:#e8f0ec;
+    border-radius:5px;
+    overflow:hidden;
+}
+.progress-bar {
+    height:100%;
+    width:0;
+    background:#1a7a4a;
+    transition:width .3s;
+}
+
+.form-hint {
+    display:block;
+    font-size:.76rem;
+    color:#64748b;
+    margin-top:.4rem;
+}
+
+.prescription-box {
+    margin-top:1rem;
+    border:1px solid #cbd5e1;
+    border-radius:10px;
+    padding:1rem;
+    background:#f8fafc;
+}
+
+.prescription-header {
+    display:flex;
+    justify-content:space-between;
+    gap:1rem;
+    flex-wrap:wrap;
+    margin-bottom:.8rem;
+}
+
+.prescription-item {
+    display:flex;
+    justify-content:space-between;
+    padding:.5rem 0;
+    border-bottom:1px solid #e2e8f0;
+    font-size:.85rem;
+    gap:1rem;
+}
+
+.medicine-total, .cosmetic-total {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:1rem;
+    padding:.8rem;
+    background:#ecfdf5;
+    color:#065f46;
+    border-radius:8px;
+    gap:1rem;
+}
+
+.info-message {
+    margin-top:1rem;
+    background:#eff6ff;
+    color:#1e40af;
+    padding:.8rem;
+    border-radius:8px;
+    font-size:.83rem;
+}
+
+.items-table-wrap { overflow-x:auto; }
+
+.items-table {
+    width:100%;
+    border-collapse:collapse;
+    min-width:650px;
+}
+
+.items-table th, .items-table td {
+    padding:.65rem;
+    border-bottom:1px solid #e2e8f0;
+    text-align:right;
+}
+
+.items-table th {
+    font-size:.78rem;
+    color:#64748b;
+    background:#f8fafc;
+}
+
+.items-table input {
+    width:100%;
+    min-width:90px;
+    padding:.55rem;
+    border:1px solid #cbd5e1;
+    border-radius:6px;
+}
+
+.item-total {
+    font-weight:700;
+    white-space:nowrap;
+}
+
+.remove-item {
+    border:0;
+    background:#fee2e2;
+    color:#b91c1c;
+    padding:.5rem .7rem;
+    border-radius:6px;
+    cursor:pointer;
+}
+
+.discount-option {
+    display:flex;
+    align-items:center;
+    gap:.8rem;
+    padding:.9rem;
+    border:1px solid #e2e8f0;
+    border-radius:9px;
+    margin-bottom:.7rem;
+    cursor:pointer;
+}
+
+.discount-option.selected {
+    border:2px solid #1a7a4a;
+    background:#f0fff7;
+}
+
+.disc-icon {
+    width:40px;
+    height:40px;
+    border-radius:9px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#f1f5f9;
+    flex-shrink:0;
+}
+
+.disc-info { flex:1; }
+.disc-info h4 { margin:0 0 .2rem;font-size:.87rem; }
+.disc-info p { margin:0;color:#64748b;font-size:.75rem; }
+.disc-pct { font-weight:800;color:#1a7a4a; }
+
+.summary-box {
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    border-radius:10px;
+    padding:1rem;
+}
+
+.summary-row {
+    display:flex;
+    justify-content:space-between;
+    gap:1rem;
+    padding:.65rem 0;
+    border-bottom:1px solid #e2e8f0;
+    font-size:.87rem;
+}
+
+.summary-row:last-child { border-bottom:0; }
+
+.summary-row.total {
+    font-size:1.05rem;
+    font-weight:800;
+    color:#1a7a4a;
+}
+
+.discount-saving { color:#059669; }
+
+.form-actions {
+    display:flex;
+    gap:.8rem;
+    margin-top:1.2rem;
+    flex-wrap:wrap;
+}
+
+@media(max-width:650px) {
+    .user-info-stats { width:100%;margin:0; }
+    .search-row .form-group { width:100%; }
+}
 </style>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-// ─── State ───
 let currentUser = null;
+let selectedPrescription = null;
 let selectedDiscountPct = 0;
 let selectedDiscountSrc = '';
 let selectedLoyaltyId = '';
+let selectedCampaignId = '';
+let itemCounter = 0;
 
-const fmt = n => parseInt(n).toLocaleString('fa-IR');
+const fmt = value =>
+    Number(value || 0).toLocaleString('fa-IR');
 
-// ─── Step 1: Search user ───
-function searchUser() {
-  const phone = document.getElementById('searchPhone').value.trim();
-  const status = document.getElementById('searchStatus');
-  if (!phone || phone.length !== 11) {
-    status.textContent = '⚠️ شماره موبایل ۱۱ رقمی وارد کنید';
-    status.style.color = '#ef4444';
-    return;
-  }
-  status.textContent = 'در حال جستجو...';
-  status.style.color = '#64748b';
+const money = value =>
+    Math.max(0, Number(value) || 0);
 
-  fetch(`{% url 'user_discount_info' %}?phone=${phone}`)
-    .then(r => r.json())
-    .then(data => {
-      if (!data.found) {
-        status.textContent = '❌ کاربری با این شماره یافت نشد';
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+    })[char]);
+}
+
+// جستجوی مشتری
+async function searchUser() {
+    const phone = document.getElementById('searchPhone').value.trim();
+    const status = document.getElementById('searchStatus');
+
+    if (!/^09\d{9}$/.test(phone)) {
+        status.textContent = 'شماره موبایل معتبر وارد کنید.';
         status.style.color = '#ef4444';
-        document.getElementById('userInfoCard').style.display = 'none';
-        document.getElementById('purchaseFormCard').style.display = 'none';
         return;
-      }
-      status.textContent = '✅ کاربر یافت شد';
-      status.style.color = '#10b981';
-      currentUser = data;
-      renderUserInfo(data);
-      renderDiscountOptions(data);
-      document.getElementById('userInfoCard').style.display = 'block';
-      document.getElementById('purchaseFormCard').style.display = 'block';
-      document.getElementById('discountCard').style.display = 'block';
-      updateSummary();
+    }
+
+    status.textContent = 'در حال جستجو...';
+    status.style.color = '#64748b';
+
+    currentUser = null;
+    selectedPrescription = null;
+
+    [
+        'userInfoCard',
+        'purchaseFormCard',
+        'cosmeticCard',
+        'descriptionCard',
+        'discountCard',
+        'summaryCard'
+    ].forEach(id => {
+        document.getElementById(id).style.display = 'none';
     });
+
+    try {
+        const url =
+            `{% url 'user_discount_info' %}?phone=${encodeURIComponent(phone)}`;
+
+        const response = await fetch(url, {
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error('خطای سرور: ' + response.status);
+        }
+
+        const data = await response.json();
+
+        if (!data.found) {
+            status.textContent = 'مشتری پیدا نشد.';
+            status.style.color = '#ef4444';
+            return;
+        }
+
+        currentUser = data;
+
+        renderUserInfo(data);
+        renderPrescriptions(data.ready_prescriptions || []);
+        renderDiscountOptions(data);
+
+        document.getElementById('userInfoCard').style.display = 'block';
+        document.getElementById('purchaseFormCard').style.display = 'block';
+        document.getElementById('cosmeticCard').style.display = 'block';
+        document.getElementById('descriptionCard').style.display = 'block';
+        document.getElementById('discountCard').style.display = 'block';
+
+        document.getElementById('itemsBody').innerHTML = '';
+        itemCounter = 0;
+        addItem();
+
+        status.textContent = 'مشتری با موفقیت پیدا شد.';
+        status.style.color = '#059669';
+
+        updateSummary();
+
+    } catch (error) {
+        console.error(error);
+        status.textContent = 'خطا در جستجوی مشتری. کنسول مرورگر را بررسی کنید.';
+        status.style.color = '#ef4444';
+    }
 }
 
-function renderUserInfo(d) {
-  document.getElementById('uiName').textContent = d.name || '—';
-  document.getElementById('uiPhone').textContent = d.phone;
-  document.getElementById('uiMonthly').textContent = fmt(d.monthly_total) + ' ت';
-  const remaining = Math.max(0, d.threshold - d.monthly_total);
-  document.getElementById('uiRemaining').textContent = remaining > 0 ? fmt(remaining) + ' ت' : '✅ هدف حاصل شد';
-  const pct = Math.min(100, (d.monthly_total / d.threshold) * 100);
-  document.getElementById('progressBar').style.width = pct + '%';
-  document.getElementById('progressPct').textContent = Math.round(pct) + '٪';
-  const lb = document.getElementById('loyaltyBadge');
-  if (d.loyalty_discount) {
-    lb.style.display = 'flex';
-    document.getElementById('loyaltyText').textContent =
-      `تخفیف باشگاه ${d.loyalty_discount.percentage}٪ فعال (انقضا: ${d.loyalty_discount.expires_at})`;
-  } else {
-    lb.style.display = 'none';
-  }
+// اطلاعات مشتری
+function renderUserInfo(data) {
+    document.getElementById('uiName').textContent = data.name || '—';
+    document.getElementById('uiPhone').textContent = data.phone || '';
+
+    document.getElementById('uiMonthly').textContent =
+        fmt(data.monthly_total) + ' تومان';
+
+    const remaining = Math.max(0, data.threshold - data.monthly_total);
+
+    document.getElementById('uiRemaining').textContent =
+        remaining ? fmt(remaining) + ' تومان' : 'هدف حاصل شد';
+
+    const pct = Math.min(
+        100,
+        data.threshold ? data.monthly_total / data.threshold * 100 : 0
+    );
+
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressPct').textContent =
+        Math.round(pct) + '٪';
+
+    const badge = document.getElementById('loyaltyBadge');
+
+    if (data.loyalty_discount) {
+        badge.style.display = 'flex';
+
+        document.getElementById('loyaltyText').textContent =
+            `تخفیف باشگاه ${data.loyalty_discount.percentage}٪ فعال`;
+    } else {
+        badge.style.display = 'none';
+    }
 }
 
-function renderDiscountOptions(d) {
-  const isCosmetic = document.querySelector('input[name="item_type"]:checked').value === 'cosmetic';
-  const container = document.getElementById('discountOptions');
+// نمایش نسخه‌های آماده
+function renderPrescriptions(prescriptions) {
+    const select = document.getElementById('prescriptionSelect');
 
-  if (!isCosmetic) {
-    container.innerHTML = `<div style="text-align:center;padding:1.5rem;color:#94a3b8">
-      <i class="fas fa-info-circle"></i>
-      تخفیف فقط برای اقلام آرایشی-بهداشتی قابل اعمال است. نوع اقلام را در مرحله ۲ تغییر دهید.
-    </div>`;
-    selectedDiscountPct = 0; selectedDiscountSrc = ''; selectedLoyaltyId = '';
+    select.innerHTML =
+        '<option value="">بدون نسخه / فقط خرید آرایشی و بهداشتی</option>';
+
+    prescriptions.forEach(p => {
+        const option = document.createElement('option');
+        option.value = p.id;
+
+        option.textContent =
+            `نسخه ${p.tracking_code} — مبلغ ${fmt(p.amount)} تومان`;
+
+        select.appendChild(option);
+    });
+
+    document.getElementById('prescriptionDetails').style.display = 'none';
+    document.getElementById('noPrescriptionMessage').style.display = 'block';
+
+    selectedPrescription = null;
+}
+
+// انتخاب نسخه
+function selectPrescription() {
+    const id = document.getElementById('prescriptionSelect').value;
+
+    const prescriptions = currentUser?.ready_prescriptions || [];
+
+    selectedPrescription = prescriptions.find(
+        p => String(p.id) === String(id)
+    ) || null;
+
+    const details = document.getElementById('prescriptionDetails');
+    const empty = document.getElementById('noPrescriptionMessage');
+
+    if (!selectedPrescription) {
+        details.style.display = 'none';
+        empty.style.display = 'block';
+        updateSummary();
+        return;
+    }
+
+    empty.style.display = 'none';
+    details.style.display = 'block';
+
+    document.getElementById('prescriptionTracking').textContent =
+        'کد رهگیری: ' + selectedPrescription.tracking_code;
+
+    document.getElementById('medicineAmount').textContent =
+        fmt(selectedPrescription.amount) + ' تومان';
+
+    const items = selectedPrescription.items || [];
+
+    document.getElementById('prescriptionItems').innerHTML =
+        items.length
+            ? items.map(item => `
+                <div class="prescription-item">
+                    <span>${escapeHTML(item.drug_name)}</span>
+                    <span>تعداد: ${escapeHTML(item.quantity)}</span>
+                </div>
+            `).join('')
+            : '<p>اقلامی برای این نسخه ثبت نشده است.</p>';
+
     updateSummary();
-    return;
-  }
-
-  let html = '';
-
-  // No discount option
-  html += `<div class="discount-option no-disc selected" onclick="selectDiscount(this, 0, '', '')" id="disc_none">
-    <div class="disc-icon disc-none-icon"><i class="fas fa-times"></i></div>
-    <div class="disc-info"><h4>بدون تخفیف</h4><p>مبلغ کامل دریافت شود</p></div>
-  </div>`;
-
-  // Loyalty discount
-  if (d.loyalty_discount) {
-    html += `<div class="discount-option" onclick="selectDiscount(this, ${d.loyalty_discount.percentage}, 'loyalty', '${d.loyalty_discount.id}')" id="disc_loyalty">
-      <div class="disc-icon disc-loyalty-icon"><i class="fas fa-star"></i></div>
-      <div class="disc-info">
-        <h4>تخفیف باشگاه مشتریان</h4>
-        <p>پس از استفاده، این تخفیف باطل می‌شود. کاربر باید دوباره ۱,۰۰۰,۰۰۰ تومان خرید کند.</p>
-      </div>
-      <div class="disc-pct-badge">${d.loyalty_discount.percentage}٪</div>
-    </div>`;
-  }
-
-  // Campaign discounts
-  d.campaigns.filter(c => c.category === 'cosmetic' || c.category === 'all').forEach(c => {
-    html += `<div class="discount-option" onclick="selectDiscount(this, ${c.percentage}, 'campaign', '', '${c.id}')" id="disc_camp_${c.id}">
-      <div class="disc-icon disc-campaign-icon"><i class="fas fa-bullhorn"></i></div>
-      <div class="disc-info">
-        <h4>کمپین: ${c.name}</h4>
-        <p>تخفیف همگانی فعال</p>
-      </div>
-      <div class="disc-pct-badge">${c.percentage}٪</div>
-    </div>`;
-  });
-
-  if (!d.loyalty_discount && d.campaigns.length === 0) {
-    html += `<div style="padding:1rem;background:#f8fafc;border-radius:8px;text-align:center;color:#64748b;font-size:.82rem">
-      <i class="fas fa-info-circle"></i> هیچ تخفیف فعالی برای این کاربر وجود ندارد
-    </div>`;
-  }
-
-  container.innerHTML = html;
-  selectedDiscountPct = 0; selectedDiscountSrc = ''; selectedLoyaltyId = '';
-  updateSummary();
 }
 
-let selectedCampaignId = "";
-function selectDiscount(el, pct, src, loyaltyId, campId) {
-  selectedCampaignId = campId || "";
-  document.querySelectorAll('.discount-option').forEach(e => e.classList.remove('selected'));
-  el.classList.add('selected');
-  selectedDiscountPct = pct;
-  selectedDiscountSrc = src;
-  selectedLoyaltyId = loyaltyId;
-  updateSummary();
+// افزودن کالا
+function addItem() {
+    const tbody = document.getElementById('itemsBody');
+    const id = ++itemCounter;
+
+    const tr = document.createElement('tr');
+    tr.dataset.itemId = id;
+
+    tr.innerHTML = `
+        <td>
+            <input type="text" class="item-name"
+                   placeholder="نام کالا" maxlength="200">
+        </td>
+
+        <td>
+            <input type="number" class="item-quantity"
+                   min="1" step="1" value="1">
+        </td>
+
+        <td>
+            <input type="number" class="item-price"
+                   min="0" step="1" placeholder="قیمت واحد">
+        </td>
+
+        <td class="item-total">۰ تومان</td>
+
+        <td>
+            <button type="button" class="remove-item"
+                    onclick="removeItem(${id})">
+                <i class="fas fa-trash"></i>
+            </button>
+        </td>
+    `;
+
+    tbody.appendChild(tr);
+
+    tr.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', updateSummary);
+    });
+
+    updateSummary();
 }
 
-function onTypeChange() {
-  if (currentUser) renderDiscountOptions(currentUser);
+function removeItem(id) {
+    const row = document.querySelector(
+        `#itemsBody tr[data-item-id="${id}"]`
+    );
+
+    if (row) row.remove();
+
+    updateSummary();
 }
 
-// ─── Recalculate on amount change ───
-function recalculate() {
-  const val = parseInt(document.getElementById('originalAmount').value) || 0;
-  const preview = document.getElementById('originalPreview');
-  preview.textContent = val > 0 ? fmt(val) + ' تومان' : '';
-  updateSummary();
+// محاسبه اقلام آرایشی
+function getCosmeticItems() {
+    const rows = document.querySelectorAll('#itemsBody tr');
+
+    const items = [];
+
+    rows.forEach(row => {
+        const name = row.querySelector('.item-name').value.trim();
+        const quantity = money(
+            row.querySelector('.item-quantity').value
+        );
+        const price = money(
+            row.querySelector('.item-price').value
+        );
+
+        const total = quantity * price;
+
+        row.querySelector('.item-total').textContent =
+            fmt(total) + ' تومان';
+
+        if (name && quantity > 0 && price >= 0) {
+            items.push({
+                name,
+                quantity,
+                price,
+                total
+            });
+        }
+    });
+
+    return items;
 }
 
-// ─── Build summary ───
+function getCosmeticTotal() {
+    return getCosmeticItems().reduce(
+        (sum, item) => sum + item.total,
+        0
+    );
+}
+
+// نمایش گزینه‌های تخفیف
+function renderDiscountOptions(data) {
+    const container = document.getElementById('discountOptions');
+
+    selectedDiscountPct = 0;
+    selectedDiscountSrc = '';
+    selectedLoyaltyId = '';
+    selectedCampaignId = '';
+
+    let html = `
+        <div class="discount-option selected"
+             onclick="selectDiscount(this, 0, '', '', '')">
+            <div class="disc-icon"><i class="fas fa-times"></i></div>
+            <div class="disc-info">
+                <h4>بدون تخفیف</h4>
+                <p>دریافت مبلغ کامل اقلام آرایشی</p>
+            </div>
+        </div>
+    `;
+
+    if (data.loyalty_discount) {
+        const loyalty = data.loyalty_discount;
+
+        html += `
+            <div class="discount-option"
+                 onclick="selectDiscount(
+                    this,
+                    ${Number(loyalty.percentage)},
+                    'loyalty',
+                    '${Number(loyalty.id)}',
+                    ''
+                 )">
+                <div class="disc-icon"><i class="fas fa-star"></i></div>
+                <div class="disc-info">
+                    <h4>تخفیف وفاداری باشگاه مشتریان</h4>
+                    <p>با استفاده از این تخفیف، اعتبار آن مصرف می‌شود.</p>
+                </div>
+                <span class="disc-pct">${Number(loyalty.percentage)}٪</span>
+            </div>
+        `;
+    }
+
+    (data.campaigns || [])
+        .filter(c => ['cosmetic', 'all'].includes(c.category))
+        .forEach(c => {
+            html += `
+                <div class="discount-option"
+                     onclick="selectDiscount(
+                        this,
+                        ${Number(c.percentage)},
+                        'campaign',
+                        '',
+                        '${Number(c.id)}'
+                     )">
+                    <div class="disc-icon">
+                        <i class="fas fa-bullhorn"></i>
+                    </div>
+                    <div class="disc-info">
+                        <h4>کمپین: ${escapeHTML(c.name)}</h4>
+                        <p>تخفیف کمپین روی اقلام آرایشی</p>
+                    </div>
+                    <span class="disc-pct">${Number(c.percentage)}٪</span>
+                </div>
+            `;
+        });
+
+    container.innerHTML = html;
+}
+
+function selectDiscount(element, pct, source, loyaltyId, campaignId) {
+    selectedDiscountPct = Number(pct) || 0;
+    selectedDiscountSrc = source;
+    selectedLoyaltyId = loyaltyId;
+    selectedCampaignId = campaignId;
+
+    document.querySelectorAll('.discount-option').forEach(option => {
+        option.classList.remove('selected');
+    });
+
+    element.classList.add('selected');
+
+    updateSummary();
+}
+
+// خلاصه و محاسبه فاکتور
 function updateSummary() {
-  const original = parseInt(document.getElementById('originalAmount').value) || 0;
-  if (!currentUser || original <= 0) {
-    document.getElementById('summaryCard').style.display = 'none';
-    return;
-  }
-  document.getElementById('summaryCard').style.display = 'block';
-  const saving = Math.round(original * selectedDiscountPct / 100);
-  const final = original - saving;
-  const isCosmetic = document.querySelector('input[name="item_type"]:checked').value === 'cosmetic';
+    if (!currentUser) return;
 
-  let srcLabel = '—';
-  if (selectedDiscountSrc === 'loyalty') srcLabel = '⭐ باشگاه مشتریان';
-  if (selectedDiscountSrc === 'campaign') srcLabel = '📢 کمپین همگانی';
+    const cosmeticItems = getCosmeticItems();
 
-  let html = `
-    <div class="summary-row"><span>مبلغ اصلی:</span><span>${fmt(original)} تومان</span></div>
-    <div class="summary-row"><span>نوع اقلام:</span><span>${isCosmetic ? '💄 آرایشی-بهداشتی' : '💊 دارویی/عمومی'}</span></div>
-    <div class="summary-row"><span>تخفیف اعمال‌شده:</span><span>${selectedDiscountPct > 0 ? selectedDiscountPct + '٪ — ' + srcLabel : '—'}</span></div>`;
-  if (saving > 0) {
-    html += `<div class="summary-row"><span>مبلغ تخفیف:</span><span class="saving-chip">−${fmt(saving)} تومان</span></div>`;
-  }
-  html += `<div class="summary-row total"><span>💵 مبلغ نهایی پرداختی:</span><span>${fmt(final)} تومان</span></div>`;
-  if (selectedDiscountSrc === 'loyalty') {
-    html += `<div style="margin-top:.7rem;padding:.6rem .8rem;background:#fffbeb;border-radius:8px;font-size:.78rem;color:#92400e">
-      <i class="fas fa-exclamation-triangle"></i>
-      پس از ثبت این خرید، تخفیف باشگاه مشتریان این کاربر <strong>باطل</strong> می‌شود.
-    </div>`;
-  }
-  document.getElementById('summaryBox').innerHTML = html;
+    const cosmeticAmount = cosmeticItems.reduce(
+        (sum, item) => sum + item.total,
+        0
+    );
+
+    const medicineAmount = selectedPrescription
+        ? money(selectedPrescription.amount)
+        : 0;
+
+    document.getElementById('cosmeticTotal').textContent =
+        fmt(cosmeticAmount) + ' تومان';
+
+    // بدون کالای آرایشی، تخفیف قابل اعمال نیست.
+    const discountPct = cosmeticAmount > 0
+        ? selectedDiscountPct
+        : 0;
+
+    const discountAmount = Math.floor(
+        cosmeticAmount * discountPct / 100
+    );
+
+    const originalAmount = medicineAmount + cosmeticAmount;
+
+    const finalAmount =
+        medicineAmount + cosmeticAmount - discountAmount;
+
+    let sourceLabel = 'بدون تخفیف';
+
+    if (discountPct && selectedDiscountSrc === 'loyalty') {
+        sourceLabel = 'تخفیف وفاداری باشگاه';
+    } else if (discountPct && selectedDiscountSrc === 'campaign') {
+        sourceLabel = 'کمپین همگانی';
+    }
+
+    const html = `
+        <div class="summary-row">
+            <span>مبلغ دارو پس از بیمه:</span>
+            <strong>${fmt(medicineAmount)} تومان</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>جمع اقلام آرایشی:</span>
+            <strong>${fmt(cosmeticAmount)} تومان</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>منبع تخفیف:</span>
+            <span>${sourceLabel}</span>
+        </div>
+
+        <div class="summary-row">
+            <span>درصد تخفیف:</span>
+            <span>${discountPct}٪</span>
+        </div>
+
+        <div class="summary-row discount-saving">
+            <span>مبلغ تخفیف:</span>
+            <strong>−${fmt(discountAmount)} تومان</strong>
+        </div>
+
+        <div class="summary-row">
+            <span>مبلغ کل قبل از تخفیف:</span>
+            <strong>${fmt(originalAmount)} تومان</strong>
+        </div>
+
+        <div class="summary-row total">
+            <span>مبلغ نهایی فاکتور:</span>
+            <strong>${fmt(finalAmount)} تومان</strong>
+        </div>
+    `;
+
+    document.getElementById('summaryBox').innerHTML = html;
+
+    document.getElementById('summaryCard').style.display =
+        originalAmount > 0 ? 'block' : 'none';
 }
 
-// ─── Submit ───
+// ارسال فاکتور
 function submitPurchase() {
-  const original = parseInt(document.getElementById('originalAmount').value) || 0;
-  const phone = document.getElementById('searchPhone').value.trim();
-  if (!phone || !currentUser || original <= 0) {
-    alert('لطفاً اطلاعات را کامل وارد کنید.'); return;
-  }
-  const saving = Math.round(original * selectedDiscountPct / 100);
-  const final  = original - saving;
-  const isCosmetic = document.querySelector('input[name="item_type"]:checked').value === 'cosmetic';
+    if (!currentUser) {
+        alert('ابتدا مشتری را جستجو کنید.');
+        return;
+    }
 
-  document.getElementById('fPhone').value       = phone;
-  document.getElementById('fOriginal').value    = original;
-  document.getElementById('fFinal').value       = final;
-  document.getElementById('fDiscPct').value     = selectedDiscountPct;
-  document.getElementById('fDiscSrc').value     = selectedDiscountSrc;
-  document.getElementById('fLoyaltyId').value   = selectedLoyaltyId;
-  document.getElementById('fCampaignId').value   = selectedCampaignId;
-  document.getElementById('fIsCosmetic').value  = isCosmetic ? '1' : '0';
-  document.getElementById('fPrescription').value= document.getElementById('prescriptionId').value;
-  document.getElementById('fDescription').value = document.getElementById('descriptionInput').value;
+    const items = getCosmeticItems();
 
-  if (!confirm(`ثبت خرید ${parseInt(final).toLocaleString('fa-IR')} تومان برای ${phone}؟`)) return;
-  document.getElementById('realForm').submit();
+    // اعتبارسنجی ردیف‌های ناقص
+    const rows = document.querySelectorAll('#itemsBody tr');
+
+    for (const row of rows) {
+        const name = row.querySelector('.item-name').value.trim();
+        const quantity = row.querySelector('.item-quantity').value;
+        const price = row.querySelector('.item-price').value;
+
+        if (!name && !quantity && !price) continue;
+
+        if (!name || !quantity || Number(quantity) <= 0 ||
+            price === '' || Number(price) < 0 ||
+            !Number.isInteger(Number(quantity)) ||
+            !Number.isInteger(Number(price))) {
+            alert('اطلاعات یکی از اقلام ناقص یا نامعتبر است.');
+            return;
+        }
+    }
+
+    const medicineAmount = selectedPrescription
+        ? money(selectedPrescription.amount)
+        : 0;
+
+    const cosmeticAmount = items.reduce(
+        (sum, item) => sum + item.total,
+        0
+    );
+
+    if (medicineAmount <= 0 && cosmeticAmount <= 0) {
+        alert('برای ثبت فاکتور باید نسخه یا حداقل یک کالای آرایشی داشته باشید.');
+        return;
+    }
+
+    const discountPct = cosmeticAmount > 0
+        ? selectedDiscountPct
+        : 0;
+
+    const discountAmount = Math.floor(
+        cosmeticAmount * discountPct / 100
+    );
+
+    const finalAmount =
+        medicineAmount + cosmeticAmount - discountAmount;
+
+    const phone = currentUser.phone;
+
+    const confirmation =
+        `مبلغ نهایی فاکتور: ${fmt(finalAmount)} تومان\n` +
+        `آیا از ثبت فاکتور اطمینان دارید؟`;
+
+    if (!confirm(confirmation)) return;
+
+    const form = document.getElementById('realForm');
+
+    // حذف ورودی‌های اقلام از ارسال قبلی
+    form.querySelectorAll('.generated-field').forEach(el => el.remove());
+
+    document.getElementById('fPhone').value = phone;
+
+    document.getElementById('fPrescription').value =
+        selectedPrescription ? selectedPrescription.id : '';
+
+    document.getElementById('fDescription').value =
+        document.getElementById('descriptionInput').value.trim();
+
+    // فقط وقتی کالای آرایشی وجود دارد تخفیف ارسال شود.
+    document.getElementById('fDiscSrc').value =
+        cosmeticAmount > 0 ? selectedDiscountSrc : '';
+
+    document.getElementById('fLoyaltyId').value =
+        cosmeticAmount > 0 ? selectedLoyaltyId : '';
+
+    document.getElementById('fCampaignId').value =
+        cosmeticAmount > 0 ? selectedCampaignId : '';
+
+    // ارسال اقلام آرایشی به سرور
+    items.forEach(item => {
+        addHiddenField(form, 'item_name[]', item.name);
+        addHiddenField(form, 'item_quantity[]', item.quantity);
+        addHiddenField(form, 'item_price[]', item.price);
+    });
+
+    document.getElementById('submitButton').disabled = true;
+    form.submit();
+}
+
+function addHiddenField(form, name, value) {
+    const input = document.createElement('input');
+
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    input.className = 'generated-field';
+
+    form.appendChild(input);
 }
 
 function resetForm() {
-  location.reload();
+    location.reload();
 }
 
-document.getElementById('searchPhone').addEventListener('keypress', e => {
-  if (e.key === 'Enter') searchUser();
+document.getElementById('searchPhone').addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        searchUser();
+    }
 });
 </script>
-{% endblock %}
 {% endblock %}
