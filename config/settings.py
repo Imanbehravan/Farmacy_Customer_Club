@@ -25,7 +25,8 @@ INSTALLED_APPS = [
     'django_filters',
     "apps.reports",
     "jalali_date",
-    'apps.customer_ranking'
+    'apps.customer_ranking',
+    'apps.purchase_credit.apps.PurchaseCreditConfig',
 ]
 
 MIDDLEWARE = [

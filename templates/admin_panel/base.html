@@ -55,6 +55,11 @@
         <i class="fas fa-shopping-cart"></i>
         <span>ثبت خرید</span>
       </a>
+      <a href="{% url 'purchase_credit:issue' %}"
+   class="nav-item {% if request.resolver_match.app_name == 'purchase_credit' %}active{% endif %}">
+    <i class="fas fa-ticket-alt"></i>
+    <span>اعتبار خرید </span>
+</a>
 
       <a href="{% url 'admin_campaigns' %}"
          class="nav-item {% if request.resolver_match.url_name == 'admin_campaigns' %}active{% endif %}">

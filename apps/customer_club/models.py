@@ -38,10 +38,20 @@ class GlobalDiscount(models.Model):
 
 class Purchase(models.Model):
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
-        related_name='purchases',
-        verbose_name='کاربر'
+    settings.AUTH_USER_MODEL,
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name='purchases',
+    verbose_name='کاربر'
+)
+    purchase_credit_customer = models.ForeignKey(
+    'purchase_credit.LoyaltyCustomer',
+    on_delete=models.SET_NULL,
+    null=True,
+    blank=True,
+    related_name='purchases',
+    verbose_name='مشتری حضوری'
     )
 
     # مجموع مبلغ دارو و اقلام آرایشی قبل از تخفیف
@@ -125,13 +135,20 @@ class Purchase(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.user.phone_number} — {self.amount:,} تومان"
+        if self.user_id:
+            phone = self.user.phone_number
+        elif self.purchase_credit_customer_id:
+            phone = self.purchase_credit_customer.phone_number
+        else:
+            phone = 'مشتری نامشخص'
+
+        return f"{phone} — {self.amount:,} تومان"
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
 
-        if not self.original_amount:
-            self.original_amount = self.amount
+        if is_new and self.user_id:
+            self._check_and_create_loyalty_discount()
 
         super().save(*args, **kwargs)
 

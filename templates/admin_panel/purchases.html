@@ -39,6 +39,7 @@
                 <div class="user-info-details">
                     <strong id="uiName"></strong>
                     <span dir="ltr" id="uiPhone"></span>
+                    <small id="uiCustomerType" class="customer-type"></small>
                 </div>
 
                 <div class="user-info-stats">
@@ -207,6 +208,7 @@
     <input type="hidden" name="discount_source" id="fDiscSrc">
     <input type="hidden" name="loyalty_discount_id" id="fLoyaltyId">
     <input type="hidden" name="campaign_id" id="fCampaignId">
+    <input type="hidden" name="purchase_credit_id" id="fPurchaseCreditId">
 </form>
 
 <hr style="margin:1.5rem 0;border-color:#f0f4f8">
@@ -240,9 +242,20 @@
                 {% for p in purchases %}
                 <tr>
                     <td>{{ forloop.counter }}</td>
-                    <td dir="ltr">{{ p.user.phone_number }}</td>
+
+                    <td dir="ltr">
+                        {% if p.user %}
+                            {{ p.user.phone_number }}
+                        {% elif p.purchase_credit_customer %}
+                            {{ p.purchase_credit_customer.phone_number }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
                     <td>{{ p.medicine_amount|floatformat:0 }}</td>
                     <td>{{ p.cosmetic_amount|floatformat:0 }}</td>
+
                     <td>
                         {% if p.discount_amount %}
                             <span class="status-badge badge-success">
@@ -253,16 +266,21 @@
                             —
                         {% endif %}
                     </td>
+
                     <td><strong>{{ p.amount|floatformat:0 }}</strong></td>
+
                     <td>
                         {% if p.discount_source == 'loyalty' %}
                             باشگاه
                         {% elif p.discount_source == 'campaign' %}
                             کمپین
+                        {% elif p.discount_source == 'purchase_credit' %}
+                            اعتبار خرید
                         {% else %}
                             —
                         {% endif %}
                     </td>
+
                     <td style="white-space:nowrap">
                         {{ p.purchase_date|jalali:"%Y/%m/%d" }}
                         <br>
@@ -328,8 +346,15 @@
 }
 
 .user-info-avatar { font-size:2.2rem;color:#1a7a4a; }
+
 .user-info-details strong { display:block; }
 .user-info-details span { color:#64748b;font-size:.8rem; }
+.customer-type {
+    display:block;
+    margin-top:.3rem;
+    color:#1a7a4a !important;
+    font-size:.72rem;
+}
 
 .user-info-stats {
     display:flex;
@@ -351,6 +376,7 @@
 }
 
 .progress-wrapper { margin-top:1rem; }
+
 .progress-label {
     display:flex;
     justify-content:space-between;
@@ -358,12 +384,14 @@
     color:#64748b;
     margin-bottom:.4rem;
 }
+
 .progress-track {
     height:8px;
     background:#e8f0ec;
     border-radius:5px;
     overflow:hidden;
 }
+
 .progress-bar {
     height:100%;
     width:0;
@@ -496,7 +524,7 @@
 .disc-info { flex:1; }
 .disc-info h4 { margin:0 0 .2rem;font-size:.87rem; }
 .disc-info p { margin:0;color:#64748b;font-size:.75rem; }
-.disc-pct { font-weight:800;color:#1a7a4a; }
+.disc-pct { font-weight:800;color:#1a7a4a;white-space:nowrap; }
 
 .summary-box {
     background:#f8fafc;
@@ -515,7 +543,6 @@
 }
 
 .summary-row:last-child { border-bottom:0; }
-
 .summary-row.total {
     font-size:1.05rem;
     font-weight:800;
@@ -542,10 +569,13 @@
 <script>
 let currentUser = null;
 let selectedPrescription = null;
+
 let selectedDiscountPct = 0;
 let selectedDiscountSrc = '';
 let selectedLoyaltyId = '';
 let selectedCampaignId = '';
+let selectedPurchaseCreditId = '';
+
 let itemCounter = 0;
 
 const fmt = value =>
@@ -564,6 +594,14 @@ function escapeHTML(value) {
     })[char]);
 }
 
+function clearSelectedDiscount() {
+    selectedDiscountPct = 0;
+    selectedDiscountSrc = '';
+    selectedLoyaltyId = '';
+    selectedCampaignId = '';
+    selectedPurchaseCreditId = '';
+}
+
 // جستجوی مشتری
 async function searchUser() {
     const phone = document.getElementById('searchPhone').value.trim();
@@ -580,6 +618,9 @@ async function searchUser() {
 
     currentUser = null;
     selectedPrescription = null;
+    clearSelectedDiscount();
+
+    document.getElementById('submitButton').disabled = false;
 
     [
         'userInfoCard',
@@ -629,6 +670,8 @@ async function searchUser() {
         document.getElementById('discountCard').style.display = 'block';
 
         document.getElementById('itemsBody').innerHTML = '';
+        document.getElementById('descriptionInput').value = '';
+
         itemCounter = 0;
         addItem();
 
@@ -649,17 +692,25 @@ function renderUserInfo(data) {
     document.getElementById('uiName').textContent = data.name || '—';
     document.getElementById('uiPhone').textContent = data.phone || '';
 
+    document.getElementById('uiCustomerType').textContent =
+        data.is_registered === false
+            ? 'مشتری حضوری'
+            : 'مشتری ثبت‌نام‌شده';
+
     document.getElementById('uiMonthly').textContent =
         fmt(data.monthly_total) + ' تومان';
 
-    const remaining = Math.max(0, data.threshold - data.monthly_total);
+    const threshold = Number(data.threshold || 0);
+    const monthlyTotal = Number(data.monthly_total || 0);
+
+    const remaining = Math.max(0, threshold - monthlyTotal);
 
     document.getElementById('uiRemaining').textContent =
         remaining ? fmt(remaining) + ' تومان' : 'هدف حاصل شد';
 
     const pct = Math.min(
         100,
-        data.threshold ? data.monthly_total / data.threshold * 100 : 0
+        threshold ? monthlyTotal / threshold * 100 : 0
     );
 
     document.getElementById('progressBar').style.width = pct + '%';
@@ -842,14 +893,11 @@ function getCosmeticTotal() {
 function renderDiscountOptions(data) {
     const container = document.getElementById('discountOptions');
 
-    selectedDiscountPct = 0;
-    selectedDiscountSrc = '';
-    selectedLoyaltyId = '';
-    selectedCampaignId = '';
+    clearSelectedDiscount();
 
     let html = `
         <div class="discount-option selected"
-             onclick="selectDiscount(this, 0, '', '', '')">
+             onclick="selectDiscount(this, 0, '', '', '', '')">
             <div class="disc-icon"><i class="fas fa-times"></i></div>
             <div class="disc-info">
                 <h4>بدون تخفیف</h4>
@@ -858,6 +906,7 @@ function renderDiscountOptions(data) {
         </div>
     `;
 
+    // تخفیف وفاداری
     if (data.loyalty_discount) {
         const loyalty = data.loyalty_discount;
 
@@ -868,6 +917,7 @@ function renderDiscountOptions(data) {
                     ${Number(loyalty.percentage)},
                     'loyalty',
                     '${Number(loyalty.id)}',
+                    '',
                     ''
                  )">
                 <div class="disc-icon"><i class="fas fa-star"></i></div>
@@ -880,6 +930,7 @@ function renderDiscountOptions(data) {
         `;
     }
 
+    // کمپین‌ها
     (data.campaigns || [])
         .filter(c => ['cosmetic', 'all'].includes(c.category))
         .forEach(c => {
@@ -890,7 +941,8 @@ function renderDiscountOptions(data) {
                         ${Number(c.percentage)},
                         'campaign',
                         '',
-                        '${Number(c.id)}'
+                        '${Number(c.id)}',
+                        ''
                      )">
                     <div class="disc-icon">
                         <i class="fas fa-bullhorn"></i>
@@ -904,14 +956,78 @@ function renderDiscountOptions(data) {
             `;
         });
 
+    // اعتبارهای خرید حضوری
+    (data.purchase_credits || []).forEach(credit => {
+        const creditId = Number(credit.id);
+        const percentage = Number(credit.percentage);
+
+        if (!Number.isInteger(creditId) || creditId <= 0 ||
+            !Number.isFinite(percentage) || percentage <= 0 ||
+            percentage > 100) {
+            return;
+        }
+
+        const expiry = credit.expires_at
+            ? `اعتبار تا ${escapeHTML(credit.expires_at)} معتبر است.`
+            : 'اعتبار خرید فعال';
+
+        html += `
+            <div class="discount-option purchase-credit-option"
+                 onclick="selectDiscount(
+                    this,
+                    ${percentage},
+                    'purchase_credit',
+                    '',
+                    '',
+                    '${creditId}'
+                 )">
+                <div class="disc-icon">
+                    <i class="fas fa-wallet"></i>
+                </div>
+
+                <div class="disc-info">
+                    <h4>اعتبار خرید</h4>
+                    <p>
+                        کد: ${escapeHTML(credit.code || '—')}
+                        — ${escapeHTML(credit.campaign_name || 'اعتبار خرید')}
+                    </p>
+                    <p>${expiry}</p>
+                </div>
+
+                <span class="disc-pct">${percentage}٪</span>
+            </div>
+        `;
+    });
+
+    if (
+        !(data.purchase_credits || []).length &&
+        !data.loyalty_discount &&
+        !(data.campaigns || []).length
+    ) {
+        html += `
+            <p class="form-hint">
+                در حال حاضر تخفیف فعالی برای این مشتری وجود ندارد.
+            </p>
+        `;
+    }
+
     container.innerHTML = html;
 }
 
-function selectDiscount(element, pct, source, loyaltyId, campaignId) {
+// انتخاب تخفیف
+function selectDiscount(
+    element,
+    pct,
+    source,
+    loyaltyId,
+    campaignId,
+    purchaseCreditId
+) {
     selectedDiscountPct = Number(pct) || 0;
-    selectedDiscountSrc = source;
-    selectedLoyaltyId = loyaltyId;
-    selectedCampaignId = campaignId;
+    selectedDiscountSrc = source || '';
+    selectedLoyaltyId = loyaltyId || '';
+    selectedCampaignId = campaignId || '';
+    selectedPurchaseCreditId = purchaseCreditId || '';
 
     document.querySelectorAll('.discount-option').forEach(option => {
         option.classList.remove('selected');
@@ -960,6 +1076,8 @@ function updateSummary() {
         sourceLabel = 'تخفیف وفاداری باشگاه';
     } else if (discountPct && selectedDiscountSrc === 'campaign') {
         sourceLabel = 'کمپین همگانی';
+    } else if (discountPct && selectedDiscountSrc === 'purchase_credit') {
+        sourceLabel = 'اعتبار خرید';
     }
 
     const html = `
@@ -1012,6 +1130,10 @@ function submitPurchase() {
         return;
     }
 
+    const button = document.getElementById('submitButton');
+
+    if (button.disabled) return;
+
     const items = getCosmeticItems();
 
     // اعتبارسنجی ردیف‌های ناقص
@@ -1022,7 +1144,9 @@ function submitPurchase() {
         const quantity = row.querySelector('.item-quantity').value;
         const price = row.querySelector('.item-price').value;
 
-        if (!name && !quantity && !price) continue;
+        const isEmpty = !name && !price;
+
+        if (isEmpty) continue;
 
         if (!name || !quantity || Number(quantity) <= 0 ||
             price === '' || Number(price) < 0 ||
@@ -1089,6 +1213,9 @@ function submitPurchase() {
     document.getElementById('fCampaignId').value =
         cosmeticAmount > 0 ? selectedCampaignId : '';
 
+    document.getElementById('fPurchaseCreditId').value =
+        cosmeticAmount > 0 ? selectedPurchaseCreditId : '';
+
     // ارسال اقلام آرایشی به سرور
     items.forEach(item => {
         addHiddenField(form, 'item_name[]', item.name);
@@ -1096,7 +1223,9 @@ function submitPurchase() {
         addHiddenField(form, 'item_price[]', item.price);
     });
 
-    document.getElementById('submitButton').disabled = true;
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> در حال ثبت...';
+
     form.submit();
 }
 
