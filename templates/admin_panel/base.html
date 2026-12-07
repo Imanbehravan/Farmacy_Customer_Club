@@ -65,14 +65,14 @@
         <span>کمپین‌های تخفیف</span>
       </a>
 
-<<<<<<< HEAD
+
       <a href="{% url 'customer_ranking:ranking' %}"
         class="nav-item {% if request.resolver_match.app_name == 'customer_ranking' %}active{% endif %}">
           <i class="fas fa-crown"></i>
           <span>مشتریان وفادار</span>
       </a>
 
-=======
+
       <a href="{% url 'admin_products' %}"
          class="nav-item {% if 'product' in request.resolver_match.url_name %}active{% endif %}">
         <i class="fas fa-store"></i>
@@ -90,7 +90,7 @@
         <i class="fas fa-image"></i>
         <span>بنرها</span>
       </a>
->>>>>>> origin/main
+
 
       <a href="{% url 'admin_broadcast' %}"
          class="nav-item {% if request.resolver_match.url_name == 'admin_broadcast' %}active{% endif %}">
