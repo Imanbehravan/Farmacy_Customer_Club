@@ -8,6 +8,7 @@ from django.contrib import messages
 from django.utils import timezone
 from django.db import transaction, IntegrityError
 from django.db.models import Sum
+from django.shortcuts import get_object_or_404
 
 import jdatetime
 
@@ -511,9 +512,7 @@ class AdminPurchasesView(View):
                 # ثبت فاکتور
                 purchase = Purchase.objects.create(
                     user=user,
-                    purchase_credit_customer=(
-                        customer if not user else None
-                    ),
+                    purchase_credit_customer=customer,
                     prescription=prescription,
                     original_amount=original_amount,
                     amount=final_amount,

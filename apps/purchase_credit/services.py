@@ -1,6 +1,7 @@
 
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q
@@ -23,9 +24,12 @@ def issue_purchase_credit(
     campaign_id=None,
 ):
     """
-    ثبت مشتری حضوری و صدور اعتبار خرید.
-    نیازی به ساخت حساب کاربری سایت نیست.
+    ثبت مشتری جدید حضوری و صدور اعتبار اولیه.
+    برای مشتری حساب کاربری ساخته نمی‌شود.
+    هر شماره موبایل فقط یک بار امکان دریافت اعتبار اولیه دارد.
     """
+
+    User = get_user_model()
 
     phone_number = str(phone_number).strip()
     invoice_reference = str(invoice_reference).strip()
@@ -55,13 +59,38 @@ def issue_purchase_credit(
     try:
         with transaction.atomic():
 
-            # جلوگیری از صدور مجدد اعتبار برای یک شماره فاکتور
+            # جلوگیری از صدور مجدد برای شماره فاکتور
             if CustomerCredit.objects.filter(
                 invoice_reference=invoice_reference
             ).exists():
                 raise ValidationError(
                     'برای این شماره فاکتور قبلاً اعتبار صادر شده است.'
                 )
+
+            # مشتری دارای حساب کاربری نباید اعتبار اولیه حضوری بگیرد
+            if User.objects.filter(phone_number=phone_number).exists():
+                raise ValidationError(
+                    'این شماره موبایل متعلق به مشتری ثبت‌نام‌شده است '
+                    'و امکان صدور اعتبار اولیه حضوری ندارد.'
+                )
+
+            # جلوگیری از ثبت مجدد مشتری حضوری
+            customer, created = LoyaltyCustomer.objects.get_or_create(
+                phone_number=phone_number,
+                defaults={
+                    'first_name': first_name,
+                    'last_name': last_name,
+                }
+            )
+
+            if not created:
+                raise ValidationError(
+                    'این مشتری قبلاً در سیستم ثبت شده است '
+                    'و امکان صدور اعتبار اولیه مجدد ندارد.'
+                )
+
+            if not customer.is_active:
+                raise ValidationError('این مشتری غیرفعال است.')
 
             # پیدا کردن کمپین فعال
             campaigns = PurchaseCreditCampaign.objects.filter(
@@ -98,40 +127,12 @@ def issue_purchase_credit(
             tier = tiers[0]
             campaign = tier.campaign
 
-            # پیدا کردن یا ثبت مشتری حضوری
-            customer, created = LoyaltyCustomer.objects.get_or_create(
-                phone_number=phone_number,
-                defaults={
-                    'first_name': first_name,
-                    'last_name': last_name,
-                }
-            )
-
-            if not customer.is_active:
-                raise ValidationError(
-                    'این مشتری غیرفعال است.'
-                )
-
-            # تکمیل مشخصات مشتری در صورت خالی بودن
-            update_fields = []
-
-            if not customer.first_name and first_name:
-                customer.first_name = first_name
-                update_fields.append('first_name')
-
-            if not customer.last_name and last_name:
-                customer.last_name = last_name
-                update_fields.append('last_name')
-
-            if update_fields:
-                customer.save(update_fields=update_fields)
-
             # محاسبه تاریخ انقضای اعتبار
             expires_at = now + timedelta(
                 days=campaign.validity_days
             )
 
-            # صدور اعتبار
+            # صدور اعتبار اولیه
             credit = CustomerCredit.objects.create(
                 customer=customer,
                 campaign=campaign,
@@ -146,12 +147,18 @@ def issue_purchase_credit(
             return credit
 
     except IntegrityError:
-
         if CustomerCredit.objects.filter(
             invoice_reference=invoice_reference
         ).exists():
             raise ValidationError(
                 'برای این شماره فاکتور قبلاً اعتبار صادر شده است.'
+            )
+
+        if LoyaltyCustomer.objects.filter(
+            phone_number=phone_number
+        ).exists():
+            raise ValidationError(
+                'این مشتری قبلاً در سیستم ثبت شده است.'
             )
 
         raise ValidationError(

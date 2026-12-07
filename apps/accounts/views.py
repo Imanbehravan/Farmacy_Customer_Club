@@ -1,7 +1,7 @@
 import hmac
 import logging
 from datetime import timedelta
-
+from django.db import transaction
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
@@ -153,7 +153,50 @@ class VerifyOTPView(View):
         otp.is_used = True
         otp.save(update_fields=['is_used'])
 
-        user, created = User.objects.get_or_create(phone_number=phone_number)
+       
+        # ایجاد یا بازیابی حساب کاربری و اتصال مشتری حضوری
+        from apps.purchase_credit.models import LoyaltyCustomer
+
+        with transaction.atomic():
+            user, created = User.objects.get_or_create(
+                phone_number=phone_number
+            )
+
+            # پیدا کردن مشتری حضوری با همان شماره موبایل
+            loyalty_customer = (
+                LoyaltyCustomer.objects
+                .select_for_update()
+                .filter(phone_number=phone_number)
+                .first()
+            )
+
+            if loyalty_customer:
+                # اگر هنوز به حسابی متصل نشده باشد
+                if loyalty_customer.user_id is None:
+
+                    # اطمینان از اینکه این حساب به مشتری حضوری دیگری
+                    # متصل نشده باشد
+                    already_linked = LoyaltyCustomer.objects.filter(
+                        user=user
+                    ).exclude(pk=loyalty_customer.pk).exists()
+
+                    if not already_linked:
+                        loyalty_customer.user = user
+                        loyalty_customer.save(update_fields=['user'])
+                    else:
+                        logger.error(
+                            'User %s is already linked to another '
+                            'LoyaltyCustomer.',
+                            user.pk
+                        )
+
+                # اگر به حساب دیگری متصل باشد، اتصال را تغییر نمی‌دهیم
+                elif loyalty_customer.user_id != user.pk:
+                    logger.error(
+                        'LoyaltyCustomer %s is linked to another user.',
+                        loyalty_customer.pk
+                    )
+
         if not user.is_active:
             messages.error(request, 'حساب کاربری شما غیرفعال است.')
             return redirect('login')
@@ -226,4 +269,4 @@ class DashboardView(View):
 
 
 # Import needed for aggregate
-from django.db import models
+from django.db import models
