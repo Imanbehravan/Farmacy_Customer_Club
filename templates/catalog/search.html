@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}جستجو | {{ PHARMACY_NAME }}{% endblock %}
+{% block content %}
+<div class="pagebar">
+    <a href="{% url 'dashboard' %}" aria-label="بازگشت"><i class="fas fa-arrow-left"></i></a>
+    <h1>جستجو</h1>
+    <span></span>
+</div>
+<form action="{% url 'catalog_search' %}" method="get">
+    <div class="searchbar">
+        <i class="fas fa-magnifying-glass"></i>
+        <input type="search" name="q" value="{{ q }}" placeholder="جستجوی دارو، مکمل یا محصول ..." autofocus>
+        <button type="submit" aria-label="جستجو"><i class="fas fa-arrow-left"></i></button>
+    </div>
+</form>
+{% if q %}
+<div class="plist">
+    {% for p in products %}{% include 'catalog/_product_card.html' %}
+    {% empty %}<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-magnifying-glass"></i><h3>نتیجه‌ای پیدا نشد</h3><p>می‌توانید از داروساز بپرسید.</p><a href="{% url 'user_chat' %}" class="btn btn-dark">مشاوره با داروساز <i class="fas fa-arrow-left"></i></a></div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}بنرها{% endblock %}
+{% block page_title %}<i class="fas fa-image"></i> بنرهای صفحه‌ی خانه{% endblock %}
+{% block content %}
+{% if messages %}{% for m in messages %}<div class="alert alert-{{ m.tags }}" style="margin-bottom:1rem">{{ m }}</div>{% endfor %}{% endif %}
+<div class="admin-card">
+  <div class="admin-card-header"><h3>بنرها</h3>
+    <a href="{% url 'admin_banner_new' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> بنر جدید</a></div>
+  <div style="overflow-x:auto"><table class="admin-table">
+    <thead><tr><th>عکس</th><th>تیتر</th><th>جایگاه</th><th>وضعیت</th><th>عملیات</th></tr></thead>
+    <tbody>
+    {% for b in banners %}
+      <tr>
+        <td><img src="{{ b.image.url }}" alt="" style="width:90px;height:56px;object-fit:cover;border-radius:10px"></td>
+        <td><strong>{{ b.title }}</strong><br><small style="color:#64748b">{{ b.subtitle }}</small></td>
+        <td>{{ b.get_position_display }}</td>
+        <td>{% if b.is_active %}<span class="badge badge-success">نمایش</span>{% else %}<span class="badge badge-secondary">مخفی</span>{% endif %}</td>
+        <td style="white-space:nowrap">
+          <a href="{% url 'admin_banner_edit' b.pk %}" class="btn btn-sm btn-secondary"><i class="fas fa-pen"></i> ویرایش</a>
+          <form method="post" action="{% url 'admin_banner_delete' b.pk %}" style="display:inline" onsubmit="return confirm('این بنر حذف شود؟')">{% csrf_token %}
+            <button class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button></form>
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="5" style="text-align:center;padding:1.5rem;color:#64748b">بنری ثبت نشده است.</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  <p style="padding:1rem 1.3rem;font-size:.78rem;color:#64748b">در هر جایگاه، اولین بنرِ «نمایش» (بر اساس ترتیب) روی صفحه‌ی خانه دیده می‌شود.</p>
+</div>
+{% endblock %}

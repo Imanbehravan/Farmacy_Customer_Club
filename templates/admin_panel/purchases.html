@@ -70,6 +70,21 @@
             </div>
         </div>
     </div>
+
+
+
+    <!-- Monthly progress bar -->
+    <div style="margin-top:.8rem">
+      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:#64748b;margin-bottom:.3rem">
+        <span>پیشرفت باشگاه مشتریان این ماه</span>
+        <span id="progressPct"></span>
+      </div>
+      <div style="height:8px;background:#e8f0ec;border-radius:4px;overflow:hidden">
+        <div id="progressBar" style="height:100%;background:linear-gradient(90deg,#4e7034,#7da150);border-radius:4px;transition:width .6s ease;width:0%"></div>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <!-- STEP 2: انتخاب نسخه -->
@@ -303,6 +318,7 @@
 
 {% block extra_css %}
 <style>
+
 .step-badge {
     display:inline-flex;
     align-items:center;
@@ -562,6 +578,7 @@
     .user-info-stats { width:100%;margin:0; }
     .search-row .form-group { width:100%; }
 }
+
 </style>
 {% endblock %}
 
@@ -611,6 +628,7 @@ async function searchUser() {
         status.textContent = 'شماره موبایل معتبر وارد کنید.';
         status.style.color = '#ef4444';
         return;
+
     }
 
     status.textContent = 'در حال جستجو...';
@@ -631,6 +649,7 @@ async function searchUser() {
         'summaryCard'
     ].forEach(id => {
         document.getElementById(id).style.display = 'none';
+
     });
 
     try {

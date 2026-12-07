@@ -2,6 +2,7 @@ Django==4.2.7
 channels==4.0.0
 channels-redis==4.1.0
 daphne==4.0.0
+Twisted==24.11.0
 psycopg2-binary==2.9.9
 redis==5.0.1
 python-decouple==3.8
@@ -17,3 +18,4 @@ openpyxl==3.1.0
 Django-jalali-date==2.0.0
 requests==2.32.3
 tzdata
+pywebpush>=2.0,<3

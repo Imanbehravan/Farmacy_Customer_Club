@@ -1,0 +1,28 @@
+{% extends 'admin_panel/base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}<i class="fas fa-pen-to-square"></i> {{ title }}{% endblock %}
+{% block content %}
+<div class="admin-card" style="max-width:760px">
+  <form method="post" enctype="multipart/form-data" style="padding:1.3rem">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      {% if field.name == 'is_active' %}
+      <div class="form-group"><label style="display:flex;gap:.6rem;align-items:center;cursor:pointer">{{ field }} {{ field.label }}</label></div>
+      {% else %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span style="color:#ef4444">*</span>{% endif %}</label>
+        {% if field.name == 'image' and form.instance.pk and form.instance.image %}<div style="margin-bottom:.5rem"><img src="{{ form.instance.image.url }}" alt="" style="height:90px;border-radius:12px"></div>{% endif %}
+        {{ field }}
+        {% if field.help_text %}<span class="form-hint">{{ field.help_text }}</span>{% endif %}
+        {% for e in field.errors %}<span class="form-hint" style="color:#c0392b">{{ e }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    {% endfor %}
+    <div style="display:flex;gap:.7rem;margin-top:1rem">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk"></i> ذخیره</button>
+      <a href="{% url back %}" class="btn btn-secondary">انصراف</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

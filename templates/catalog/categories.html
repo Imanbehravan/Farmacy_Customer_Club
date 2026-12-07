@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}دسته‌بندی‌ها | {{ PHARMACY_NAME }}{% endblock %}
+{% block content %}
+<div class="pagebar">
+    <a href="{% url 'dashboard' %}" aria-label="بازگشت"><i class="fas fa-arrow-left"></i></a>
+    <h1>دسته‌بندی‌ها</h1>
+    <a href="{% url 'catalog_search' %}" aria-label="جستجو"><i class="fas fa-magnifying-glass"></i></a>
+</div>
+<div class="cat-tiles">
+    {% for c in categories %}
+    <a href="{{ c.get_absolute_url }}" class="cat-tile"><i class="fas {{ c.icon }}"></i><span>{{ c.name }}</span></a>
+    {% empty %}
+    <div class="empty-state" style="grid-column:1/-1"><i class="fas fa-box-open"></i><h3>دسته‌ای ثبت نشده</h3></div>
+    {% endfor %}
+</div>
+{% endblock %}

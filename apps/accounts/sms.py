@@ -1,10 +1,10 @@
-"""ارسال پیامک کد تایید با کاوه‌نگار (سرویس Verify Lookup).
+"""
+ارسال پیامک کد تایید با «Verify Lookup» کاوه‌نگار.
 
-مستندات: https://kavenegar.com/rest.html  (متد verify/lookup)
-
-برای کار کردن لازم است:
-  * KAVENEGAR_API_KEY   -> کلید API از پنل کاوه‌نگار
-  * KAVENEGAR_TEMPLATE  -> نام «قالب تایید» که در پنل ساخته و تایید شده است
+تنظیمات (از .env):
+    KAVENEGAR_API_KEY   کلید API پنل کاوه‌نگار
+    KAVENEGAR_TEMPLATE  نام قالب تایید (مثلاً verify) — متن قالب باید %token داشته باشد
+    KAVENEGAR_SENDER    (اختیاری) فقط اگر قالب ندارید و پیامک ساده می‌فرستید
 """
 import logging
 
@@ -13,49 +13,53 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-API_URL = 'https://api.kavenegar.com/v1/{api_key}/verify/lookup.json'
+API_BASE = 'https://api.kavenegar.com/v1'
 
 
 class SMSError(Exception):
-    """خطا در ارسال پیامک (پیام برای لاگ است، نه برای نمایش به کاربر)."""
+    """خطا در ارسال پیامک (متن خطا فقط برای لاگ است، نه نمایش به کاربر)."""
+
+
+def _api_key():
+    return (getattr(settings, 'KAVENEGAR_API_KEY', '') or '').strip()
 
 
 def is_configured():
-    return bool(getattr(settings, 'KAVENEGAR_API_KEY', ''))
+    return bool(_api_key())
 
 
-def send_otp(phone_number, code):
-    """کد تایید را با قالب Verify Lookup کاوه‌نگار می‌فرستد.
-
-    در صورت هر مشکلی SMSError پرتاب می‌شود.
+def send_otp(phone, code):
     """
-    api_key = getattr(settings, 'KAVENEGAR_API_KEY', '')
+    کد تایید را به شماره‌ی موبایل پیامک می‌کند.
+    در صورت هر خطا SMSError پرتاب می‌شود.
+    """
+    api_key = _api_key()
     if not api_key:
-        raise SMSError('KAVENEGAR_API_KEY تنظیم نشده است')
+        raise SMSError('KAVENEGAR_API_KEY در .env تنظیم نشده است.')
 
-    payload = {
-        'receptor': phone_number,
-        'token': code,
-        'template': getattr(settings, 'KAVENEGAR_TEMPLATE', 'verify'),
-    }
+    template = (getattr(settings, 'KAVENEGAR_TEMPLATE', '') or '').strip()
+    if template:
+        url = f'{API_BASE}/{api_key}/verify/lookup.json'
+        data = {'receptor': phone, 'token': code, 'template': template}
+    else:
+        sender = (getattr(settings, 'KAVENEGAR_SENDER', '') or '').strip()
+        if not sender:
+            raise SMSError('KAVENEGAR_TEMPLATE یا KAVENEGAR_SENDER باید در .env تنظیم شود.')
+        url = f'{API_BASE}/{api_key}/sms/send.json'
+        data = {'receptor': phone, 'sender': sender,
+                'message': f'کد تایید باشگاه مشتریان: {code}'}
+
     try:
-        resp = requests.post(
-            API_URL.format(api_key=api_key),
-            data=payload,
-            timeout=getattr(settings, 'KAVENEGAR_TIMEOUT', 10),
-        )
+        resp = requests.post(url, data=data, timeout=getattr(settings, 'SMS_TIMEOUT', 10))
     except requests.RequestException as exc:
-        raise SMSError(f'خطای شبکه در ارتباط با کاوه‌نگار: {exc.__class__.__name__}') from exc
+        # کلید API داخل آدرس است؛ نباید وارد لاگ شود
+        raise SMSError(f'خطای شبکه: {str(exc).replace(api_key, "***")}') from exc
 
     try:
         body = resp.json()
-        status = body['return']['status']
-        message = body['return'].get('message', '')
-    except (ValueError, KeyError, TypeError):
-        raise SMSError(f'پاسخ نامعتبر از کاوه‌نگار (HTTP {resp.status_code})')
+    except ValueError as exc:
+        raise SMSError(f'پاسخ نامعتبر از کاوه‌نگار (HTTP {resp.status_code})') from exc
 
-    if status != 200:
-        # مثلا 401: کلید اشتباه، 424: قالب پیدا نشد/تایید نشده، 418: اعتبار کافی نیست
-        raise SMSError(f'کاوه‌نگار status={status}: {message}')
-
-    logger.info('OTP SMS sent to %s***', phone_number[:6])
+    result = body.get('return') or {}
+    if resp.status_code != 200 or result.get('status') != 200:
+        raise SMSError(f'کاوه‌نگار (HTTP {resp.status_code}): {result}')

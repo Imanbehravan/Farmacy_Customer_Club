@@ -1,0 +1,85 @@
+/* ورود و تأیید کد — سبز ماچا */
+body:has(.ac-page) { background: var(--matcha-700); }
+
+.ac-page {
+  min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr; align-content: center; justify-items: center;
+  gap: 1.4rem; padding: calc(1.5rem + var(--safe-top)) 1.1rem calc(1.5rem + var(--safe-bottom));
+  background: var(--matcha-700); position: relative; overflow: hidden; isolation: isolate;
+}
+.ac-page::before, .ac-page::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; background: rgba(255,255,255,.07); }
+.ac-page::before { width: 520px; height: 520px; inset-inline-end: -200px; top: -220px; }
+.ac-page::after { width: 380px; height: 380px; inset-inline-start: -160px; bottom: -180px; background: rgba(0,0,0,.09); }
+
+.ac-side { display: none; color: #fff; }
+.ac-eyebrow { display: block; direction: ltr; text-align: right; font-size: .7rem; letter-spacing: .24em; opacity: .75; font-weight: 600; margin-bottom: .8rem; }
+.ac-side h2 { font-size: 2.6rem; line-height: 1.5; font-weight: 800; }
+.ac-side p { margin-top: 1rem; font-size: 1rem; opacity: .9; }
+.ac-side small { display: block; margin-top: 2.4rem; direction: ltr; text-align: right; font-size: .68rem; letter-spacing: .2em; opacity: .65; }
+
+.ac-card {
+  width: 100%; max-width: 430px; background: #fff; border-radius: 28px; padding: 2rem 1.6rem 1.4rem;
+  box-shadow: 0 24px 60px rgba(0,0,0,.22);
+}
+.ac-brand { width: 76px; height: 76px; margin: -3.4rem auto 1rem; background: #fff; border-radius: 24px; padding: 6px; box-shadow: 0 8px 22px rgba(0,0,0,.18); }
+.ac-brand img { width: 100%; height: 100%; object-fit: contain; border-radius: 18px; }
+.ac-title { text-align: center; font-size: 1.35rem; font-weight: 800; }
+.ac-sub { text-align: center; color: var(--muted); font-size: .86rem; margin: .5rem 0 1.4rem; line-height: 2; }
+.ac-sub strong { color: var(--ink); font-weight: 800; }
+.ac-link { color: var(--matcha-700); font-weight: 700; font-size: .82rem; }
+.ac-link:hover { text-decoration: underline; }
+
+.ac-alerts { display: grid; gap: .5rem; margin-bottom: 1rem; }
+.ac-alert { padding: .7rem .95rem; border-radius: 12px; font-size: .84rem; border: 1px solid transparent; line-height: 1.8; }
+.ac-alert-success { background: var(--matcha-100); border-color: var(--matcha-300); color: var(--matcha-900); }
+.ac-alert-info { background: var(--matcha-50); border-color: var(--matcha-200); color: var(--matcha-800); }
+.ac-alert-error, .ac-alert-danger { background: #fdf0ee; border-color: #f1c4bd; color: #8e2a1f; }
+.ac-alert-warning { background: #fdf6e3; border-color: #ecd9a0; color: #7a5412; }
+
+.ac-label { display: block; font-size: .82rem; font-weight: 700; margin-bottom: .45rem; }
+.ac-input {
+  width: 100%; min-height: 54px; padding: .6rem 1rem; font-size: 1.15rem; letter-spacing: .08em; direction: ltr; text-align: center;
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; color: var(--ink);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.ac-input:focus { background: #fff; border-color: var(--matcha-600); box-shadow: 0 0 0 4px rgba(125,161,80,.2); }
+.ac-input::placeholder { color: #b0b7a5; letter-spacing: .04em; }
+.ac-hint { display: block; margin-top: .7rem; font-size: .75rem; color: var(--muted); line-height: 2; }
+
+.ac-btn {
+  width: 100%; min-height: 54px; margin-top: 1.1rem; border-radius: 16px; background: var(--ink); color: #fff;
+  font-size: .98rem; font-weight: 800; transition: transform .2s, background .2s, opacity .2s;
+}
+.ac-btn:hover { background: #000; }
+.ac-btn:active { transform: scale(.98); }
+.ac-btn:disabled { opacity: .6; cursor: wait; }
+
+.ac-otp { display: flex; gap: .5rem; direction: ltr; justify-content: center; }
+.ac-otp-box {
+  width: 100%; max-width: 54px; height: 62px; text-align: center; font-size: 1.5rem; font-weight: 800; color: var(--ink);
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 16px; caret-color: var(--matcha-700);
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.ac-otp-box:focus { background: #fff; border-color: var(--matcha-600); box-shadow: 0 0 0 4px rgba(125,161,80,.2); }
+.ac-otp-box.is-filled { background: var(--matcha-100); border-color: var(--matcha-500); }
+.ac-otp.is-error .ac-otp-box { border-color: #c0392b; background: #fdf0ee; animation: ac-shake .4s; }
+@keyframes ac-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+.ac-resend { display: flex; align-items: center; justify-content: center; gap: .7rem; margin-top: 1.1rem; font-size: .82rem; color: var(--muted); min-height: 52px; }
+.ac-resend [hidden] { display: none !important; }
+.ac-ring { position: relative; width: 52px; height: 52px; }
+.ac-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ac-ring circle { fill: none; stroke-width: 4; }
+.ac-ring .track { stroke: var(--matcha-100); }
+.ac-ring .bar { stroke: var(--matcha-600); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.ac-ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: .72rem; font-weight: 800; color: var(--ink); }
+.ac-resend-btn { background: var(--matcha-100); color: var(--matcha-900); font-weight: 800; padding: .65rem 1.4rem; border-radius: 14px; font-size: .88rem; }
+.ac-resend-btn:hover { background: var(--matcha-200); }
+
+.ac-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.4rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.ac-seal img { max-height: 54px; width: auto; }
+
+@media (min-width: 992px) {
+  .ac-page { grid-template-columns: 1fr 430px; gap: 5rem; max-width: 1100px; margin-inline: auto; justify-items: stretch; }
+  .ac-side { display: block; }
+  .ac-card { justify-self: center; }
+}
