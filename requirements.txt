@@ -19,4 +19,3 @@ Django-jalali-date==2.0.0
 requests==2.32.3
 tzdata
 pywebpush>=2.0,<3
-requests==2.34.2
