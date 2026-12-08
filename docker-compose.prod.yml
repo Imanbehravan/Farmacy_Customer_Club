@@ -44,7 +44,8 @@ services:
     container_name: pharmacy_web
     restart: always
     command: >
-      sh -c "python manage.py makemigrations --noinput &&
+      sh -c "touch /app/apps/purchase_credit/migrations/__init__.py &&
+             python manage.py makemigrations --noinput &&
              python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
              daphne -b 0.0.0.0 -p 8000 config.asgi:application"
@@ -57,6 +58,7 @@ services:
       - ./migrations/customer_club:/app/apps/customer_club/migrations
       - ./migrations/notifications:/app/apps/notifications/migrations
       - ./migrations/prescriptions:/app/apps/prescriptions/migrations
+      - ./migrations/purchase_credit:/app/apps/purchase_credit/migrations
     env_file:
       - .env
     expose:

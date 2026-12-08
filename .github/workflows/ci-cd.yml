@@ -85,6 +85,13 @@ jobs:
       - name: Django system check
         run: python manage.py check
 
+      # مایگریشن‌ها داخل گیت نیستند (روی سرور نگهداری می‌شوند و کانتینر پروداکشن
+      # خودش makemigrations اجرا می‌کند). CI هم باید همین کار را بکند؛ وگرنه
+      # اپ‌هایی که به AUTH_USER_MODEL وابسته‌اند خطای
+      # "Dependency on app with no migrations: accounts" می‌دهند.
+      - name: Generate migrations (same as production container)
+        run: python manage.py makemigrations --noinput
+
       - name: Tests
         run: python manage.py test apps.accounts.tests -v 2
 
