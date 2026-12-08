@@ -127,7 +127,14 @@ class Prescription(models.Model):
 
 
 class PrescriptionItem(models.Model):
+    ITEM_TYPES =[
+        ('DRUG','دارویی'),
+        ('COSMETIC',    'ارایشی و بهداشتی '),
+    ]
+
+
     prescription = models.ForeignKey(
+
         Prescription,
         on_delete=models.CASCADE,
         related_name='items',
@@ -138,6 +145,10 @@ class PrescriptionItem(models.Model):
     dosage = models.CharField(max_length=100, blank=True, verbose_name='دوز / نحوه مصرف')
     is_available = models.BooleanField(default=True, verbose_name='موجود است')
     created_at = models.DateTimeField(auto_now_add=True)
+
+    item_type =models.CharField (
+        max_length =10,choices =ITEM_TYPES,default='DRUG',verbose_name='نوع قلم '
+    )
 
     class Meta:
         verbose_name = 'قلم نسخه'

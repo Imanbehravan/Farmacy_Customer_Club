@@ -1,0 +1,653 @@
+
+{% extends "admin_panel/base.html" %}
+
+{% block title %}اعتبار خرید حضوری{% endblock %}
+{% block page_title %}مدیریت اعتبار خرید حضوری{% endblock %}
+
+{% block extra_css %}
+<style>
+.credit-page {
+    direction: rtl;
+    color: #1f2937;
+}
+
+.credit-card {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 13px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.035);
+}
+
+.credit-card h3 {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 16px;
+}
+
+.credit-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+}
+
+.credit-field,
+.tier-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.credit-field label,
+.tier-field label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #475569;
+}
+
+.credit-field input,
+.credit-field textarea,
+.credit-field select,
+.tier-field input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #dbe0e8;
+    border-radius: 8px;
+    padding: 9px 11px;
+    font-size: 13px;
+    background: #fff;
+    outline: none;
+}
+
+.credit-field textarea {
+    min-height: 58px;
+    height: 58px;
+    resize: vertical;
+}
+
+.credit-field input:focus,
+.credit-field textarea:focus,
+.credit-field select:focus,
+.tier-field input:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99,102,241,.09);
+}
+
+.credit-field input[type="checkbox"] {
+    width: auto;
+    accent-color: #4f46e5;
+}
+
+.credit-submit {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    background: #4f46e5;
+    color: white;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 15px;
+}
+
+.credit-submit:hover {
+    background: #4338ca;
+}
+
+.credit-secondary {
+    background: #eef2ff;
+    color: #4338ca;
+    border: 1px dashed #818cf8;
+    border-radius: 8px;
+    padding: 8px 13px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.credit-secondary:hover {
+    background: #e0e7ff;
+}
+
+.tier-heading {
+    font-size: 13px;
+    font-weight: 700;
+    margin: 18px 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.tier-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr .7fr auto;
+    align-items: end;
+    gap: 10px;
+    padding: 11px;
+    margin-bottom: 8px;
+    background: #f8fafc;
+    border: 1px solid #e8ebf0;
+    border-radius: 9px;
+}
+
+.tier-delete input[type="checkbox"] {
+    display: none;
+}
+
+.tier-remove {
+    border: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 9px 11px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.tier-remove:hover {
+    background: #fecaca;
+}
+
+.credit-errors {
+    color: #dc2626;
+    font-size: 11px;
+    margin-top: 3px;
+}
+
+.credit-messages {
+    margin-bottom: 16px;
+}
+
+.credit-message {
+    padding: 11px 14px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.credit-message.success {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.credit-message.error {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.credit-table-wrapper {
+    overflow-x: auto;
+}
+
+.credit-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 850px;
+    font-size: 12px;
+}
+
+.credit-table th,
+.credit-table td {
+    padding: 11px 9px;
+    text-align: center;
+    border-bottom: 1px solid #e5e7eb;
+    white-space: nowrap;
+}
+
+.credit-table th {
+    background: #f8fafc;
+    font-weight: 700;
+}
+
+.credit-code {
+    direction: ltr;
+    color: #4f46e5;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.status-active {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-used {
+    background: #e5e7eb;
+    color: #4b5563;
+}
+
+.status-disabled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.status-expired {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.empty-credit {
+    text-align: center;
+    color: #6b7280;
+    padding: 25px;
+}
+
+.campaign-toggle {
+    border: none;
+    border-radius: 7px;
+    padding: 8px 11px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.campaign-toggle.enable {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+/* بخش ساخت کمپین جمع‌وجورتر */
+.campaign-card {
+    padding: 16px 18px;
+}
+
+.campaign-card h3 {
+    margin-bottom: 12px;
+}
+
+.campaign-card .credit-form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px;
+}
+
+.campaign-card .credit-field.description-field {
+    grid-column: span 2;
+}
+
+.campaign-card .credit-field.description-field textarea {
+    min-height: 58px;
+    height: 58px;
+}
+
+.campaign-card .credit-field.checkbox-field {
+    justify-content: center;
+}
+
+@media(max-width: 900px) {
+    .campaign-card .credit-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 700px) {
+    .credit-form-grid,
+    .campaign-card .credit-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .campaign-card .credit-field.description-field {
+        grid-column: auto;
+    }
+
+    .tier-row {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .credit-card {
+        padding: 15px;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="credit-page">
+
+    {% if messages %}
+    <div class="credit-messages">
+        {% for message in messages %}
+        <div class="credit-message {{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- صدور اعتبار؛ بخش اصلی صفحه -->
+    <div class="credit-card">
+        <h3>صدور اعتبار برای مشتری حضوری</h3>
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="credit-form-grid">
+                {% for field in form %}
+                <div class="credit-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                    <span class="credit-errors">{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if form.non_field_errors %}
+                {% for error in form.non_field_errors %}
+                <p class="credit-errors">{{ error }}</p>
+                {% endfor %}
+            {% endif %}
+
+            <button type="submit" class="credit-submit">
+                صدور کد تخفیف
+            </button>
+        </form>
+    </div>
+
+    <!-- ساخت کمپین؛ بخش فشرده -->
+    <div class="credit-card campaign-card">
+        <h3>ساخت کمپین تخفیف</h3>
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create_campaign">
+
+            <div class="credit-form-grid">
+                {% for field in campaign_form %}
+                <div class="credit-field
+                    {% if field.name == 'description' %}description-field{% endif %}
+                    {% if field.name == 'is_active' %}checkbox-field{% endif %}">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                    <span class="credit-errors">{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if campaign_form.non_field_errors %}
+                {% for error in campaign_form.non_field_errors %}
+                <p class="credit-errors">{{ error }}</p>
+                {% endfor %}
+            {% endif %}
+
+            <h3 class="tier-heading">بازه‌های مبلغی و درصد تخفیف</h3>
+
+            {{ tier_formset.management_form }}
+
+            {% if tier_formset.non_form_errors %}
+                {% for error in tier_formset.non_form_errors %}
+                <p class="credit-errors">{{ error }}</p>
+                {% endfor %}
+            {% endif %}
+
+            <div id="tier-container">
+                {% for tier_form in tier_formset %}
+                <div class="tier-row">
+
+                    {% for hidden in tier_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    <div class="tier-field">
+                        <label>حداقل مبلغ (تومان)</label>
+                        {{ tier_form.min_amount }}
+                        {% for error in tier_form.min_amount.errors %}
+                        <span class="credit-errors">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="tier-field">
+                        <label>حداکثر مبلغ (تومان)</label>
+                        {{ tier_form.max_amount }}
+                        {% for error in tier_form.max_amount.errors %}
+                        <span class="credit-errors">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="tier-field">
+                        <label>درصد تخفیف</label>
+                        {{ tier_form.percentage }}
+                        {% for error in tier_form.percentage.errors %}
+                        <span class="credit-errors">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <div class="tier-delete">
+                        {{ tier_form.DELETE }}
+                        <button type="button" class="tier-remove"
+                                onclick="removeTier(this)">حذف</button>
+                    </div>
+
+                    {% if tier_form.non_field_errors %}
+                        {% for error in tier_form.non_field_errors %}
+                        <span class="credit-errors">{{ error }}</span>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <button type="button" id="add-tier" class="credit-secondary">
+                + افزودن رنج قیمت
+            </button>
+
+            <template id="empty-tier-form">
+                <div class="tier-row">
+                    {% for hidden in tier_formset.empty_form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    <div class="tier-field">
+                        <label>حداقل مبلغ (تومان)</label>
+                        {{ tier_formset.empty_form.min_amount }}
+                    </div>
+
+                    <div class="tier-field">
+                        <label>حداکثر مبلغ (تومان)</label>
+                        {{ tier_formset.empty_form.max_amount }}
+                    </div>
+
+                    <div class="tier-field">
+                        <label>درصد تخفیف</label>
+                        {{ tier_formset.empty_form.percentage }}
+                    </div>
+
+                    <div class="tier-delete">
+                        {{ tier_formset.empty_form.DELETE }}
+                        <button type="button" class="tier-remove"
+                                onclick="removeTier(this)">حذف</button>
+                    </div>
+                </div>
+            </template>
+
+            <div>
+                <button type="submit" class="credit-submit">
+                    ثبت کمپین
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- فهرست کمپین‌ها -->
+    <div class="credit-card">
+        <h3>کمپین‌های ثبت‌شده</h3>
+
+        <div class="credit-table-wrapper">
+            <table class="credit-table">
+                <thead>
+                    <tr>
+                        <th>نام کمپین</th>
+                        <th>شروع</th>
+                        <th>پایان</th>
+                        <th>مدت اعتبار</th>
+                        <th>بازه‌های تخفیف</th>
+                        <th>وضعیت</th>
+                        <th>عملیات</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for campaign in campaigns %}
+                    <tr>
+                        <td>{{ campaign.name }}</td>
+                        <td>{{ campaign.start_at|date:"Y/m/d H:i" }}</td>
+                        <td>{{ campaign.end_at|date:"Y/m/d H:i" }}</td>
+                        <td>{{ campaign.validity_days }} روز</td>
+                        <td>
+                            {% for tier in campaign.tiers.all %}
+                            <div>
+                                {{ tier.min_amount|floatformat:0 }}
+                                تا
+                                {% if tier.max_amount %}
+                                    {{ tier.max_amount|floatformat:0 }}
+                                {% else %}
+                                    بدون سقف
+                                {% endif %}
+                                تومان - {{ tier.percentage }}٪
+                            </div>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if campaign.is_running %}
+                                <span class="status status-active">در حال اجرا</span>
+                            {% elif campaign.is_active %}
+                                <span class="status status-expired">فعال، خارج از زمان اجرا</span>
+                            {% else %}
+                                <span class="status status-disabled">غیرفعال</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_campaign">
+                                <input type="hidden" name="campaign_id" value="{{ campaign.id }}">
+
+                                <button type="submit"
+                                    class="campaign-toggle {% if not campaign.is_active %}enable{% endif %}">
+                                    {% if campaign.is_active %}
+                                        غیرفعال کردن
+                                    {% else %}
+                                        فعال کردن
+                                    {% endif %}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="empty-credit">
+                            هنوز کمپینی ایجاد نشده است.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- اعتبارهای اخیر -->
+    <div class="credit-card">
+        <h3>۵۰ اعتبار صادرشده اخیر</h3>
+
+        <div class="credit-table-wrapper">
+            <table class="credit-table">
+                <thead>
+                    <tr>
+                        <th>ردیف</th>
+                        <th>کد تخفیف</th>
+                        <th>شماره موبایل</th>
+                        <th>شماره فاکتور</th>
+                        <th>مبلغ فاکتور</th>
+                        <th>درصد تخفیف</th>
+                        <th>کمپین</th>
+                        <th>تاریخ صدور</th>
+                        <th>تاریخ انقضا</th>
+                        <th>وضعیت</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for credit in recent_credits %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td class="credit-code">{{ credit.code }}</td>
+                        <td dir="ltr">{{ credit.customer.phone_number }}</td>
+                        <td>{{ credit.invoice_reference|default:"-" }}</td>
+                        <td>{{ credit.invoice_amount|floatformat:0 }}</td>
+                        <td>{{ credit.percentage }}٪</td>
+                        <td>{{ credit.campaign.name }}</td>
+                        <td>{{ credit.issued_at|date:"Y/m/d H:i" }}</td>
+                        <td>{{ credit.expires_at|date:"Y/m/d H:i" }}</td>
+                        <td>
+                            {% if credit.is_used %}
+                                <span class="status status-used">مصرف شده</span>
+                            {% elif not credit.is_active %}
+                                <span class="status status-disabled">غیرفعال</span>
+                            {% elif credit.expires_at <= now %}
+                                <span class="status status-expired">منقضی شده</span>
+                            {% else %}
+                                <span class="status status-active">فعال</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="empty-credit">
+                            هنوز اعتباری صادر نشده است.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const addButton = document.getElementById('add-tier');
+    const container = document.getElementById('tier-container');
+    const template = document.getElementById('empty-tier-form');
+    const totalForms = document.getElementById('id_tiers-TOTAL_FORMS');
+
+    if (!addButton || !container || !template || !totalForms) {
+        return;
+    }
+
+    addButton.addEventListener('click', function () {
+        const index = parseInt(totalForms.value, 10);
+        const newForm = template.innerHTML.replace(/__prefix__/g, index);
+
+        container.insertAdjacentHTML('beforeend', newForm);
+        totalForms.value = index + 1;
+    });
+});
+
+function removeTier(button) {
+    const row = button.closest('.tier-row');
+    const deleteCheckbox = row.querySelector(
+        'input[type="checkbox"][name$="-DELETE"]'
+    );
+
+    if (deleteCheckbox) {
+        deleteCheckbox.checked = true;
+        row.style.display = 'none';
+    }
+}
+</script>
+{% endblock %}

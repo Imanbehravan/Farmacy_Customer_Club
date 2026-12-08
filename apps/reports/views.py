@@ -1,58 +1,76 @@
-from functools import wraps
-import jdatetime 
-from django.http import JsonResponse
-from collections import OrderedDict
-from django.utils import timezone
 
+from functools import wraps
+
+import jdatetime
+
+from django.http import JsonResponse, HttpResponse
+from django.utils import timezone
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
+from django.template.loader import render_to_string
 
 from .filters import PurchaseFilter
-from .services import base_queryset,jalali_monthly , summary
-from django.http import HttpResponse
-from django.template.loader import render_to_string
+from .services import base_queryset, jalali_monthly, summary
 
 
 def staff_only(view):
-    """فقط کاربر واردشده با دسترسی staff. کاربر ناشناس به صفحه ورود می‌رود، بقیه خطای ۴۰۳ می‌گیرند"""
+    """دسترسی فقط برای کاربران واردشده با سطح دسترسی staff"""
+
     @login_required(login_url="login")
     @wraps(view)
     def wrapper(request, *args, **kwargs):
         if not request.user.is_staff:
             raise PermissionDenied
         return view(request, *args, **kwargs)
+
     return wrapper
 
 
 def _filtered(request):
-    f = PurchaseFilter(request.GET, queryset=base_queryset())
+    f = PurchaseFilter(
+        request.GET,
+        queryset=base_queryset()
+    )
     return f, f.qs
 
 
-def _dates(f):
-    """بازه تاریخ تمیزشده فرم (یا None اگر خالی یا نامعتبر بود)"""
-    f.form.is_valid()
-    data = getattr(f.form, "cleaned_data", {})
-    return data.get("date_from"), data.get("date_to")
+def _jalali_datetime(value):
+    """تبدیل تاریخ به تاریخ و ساعت شمسی"""
+    if not value:
+        return ""
+
+    return jdatetime.datetime.fromgregorian(
+        datetime=timezone.localtime(value)
+    ).strftime("%Y/%m/%d %H:%M")
 
 
 @staff_only
 def sales_report(request):
     f, qs = _filtered(request)
+
     months = jalali_monthly(qs)
 
-    chart_labels, chart_values, chart_counts = [], [], []
+    chart_labels = []
+    chart_values = []
+    chart_counts = []
+
     prev_total = None
+
     for row in months:
         total = float(row["total"] or 0)
 
-        if prev_total:
-            row["change"] = round((total - prev_total) / prev_total * 100, 1)
-            row["direction"] = "up" if row["change"] >= 0 else "down"
+        if prev_total is not None and prev_total != 0:
+            row["change"] = round(
+                (total - prev_total) / prev_total * 100, 1
+            )
+            row["direction"] = (
+                "up" if row["change"] >= 0 else "down"
+            )
             row["change_abs"] = abs(row["change"])
         else:
             row["direction"] = ""
+
         prev_total = total
 
         chart_labels.append(row["label"])
@@ -67,60 +85,133 @@ def sales_report(request):
         "chart_values": chart_values,
         "chart_counts": chart_counts,
     }
-    return render(request, "reports/admin/sales_report.html", context)
+
+    return render(
+        request,
+        "reports/admin/sales_report.html",
+        context
+    )
+
+
 @staff_only
 def sales_feed(request):
     f, qs = _filtered(request)
+
     group = request.GET.get("group", "month")
 
     buckets = {}
-    for p in qs.order_by("created_at"):
-        j = jdatetime.datetime.fromgregorian(datetime=timezone.localtime(p.created_at))
+
+    for purchase in qs.order_by("purchase_date"):
+        jalali_date = jdatetime.datetime.fromgregorian(
+            datetime=timezone.localtime(purchase.purchase_date)
+        )
+
         if group == "year":
-            label = j.strftime("%Y")
+            label = jalali_date.strftime("%Y")
+
         elif group == "day":
-            label = j.strftime("%Y/%m/%d")
+            label = jalali_date.strftime("%Y/%m/%d")
+
         else:
-            label = j.strftime("%Y/%m")
-        buckets[label] = buckets.get(label, 0) + float(p.amount or 0)
+            label = jalali_date.strftime("%Y/%m")
 
-    rows = [{"label": k, "amount": v} for k, v in buckets.items()]
+        buckets[label] = (
+            buckets.get(label, 0)
+            + float(purchase.report_amount or 0)
+        )
+
+    rows = [
+        {
+            "label": label,
+            "amount": amount
+        }
+        for label, amount in buckets.items()
+    ]
+
     if group == "day":
-        rows = rows[-30:]    # ۳۰ روز آخر
-    elif group == "month":
-        rows = rows[-12:]    # ۱۲ ماه آخر
+        rows = rows[-30:]
 
-    return JsonResponse({"rows": rows, "summary": summary(qs)})
+    elif group == "month":
+        rows = rows[-12:]
+
+    return JsonResponse({
+        "rows": rows,
+        "summary": summary(qs),
+    })
+
 
 @staff_only
 def sales_pdf(request):
-    from weasyprint import HTML  # ایمپورت تنبل: اگه نصب نبود، بقیه‌ی صفحه‌ها خراب نمی‌شن
+    from weasyprint import HTML
 
     f, qs = _filtered(request)
+
     rows = []
-    for p in qs.select_related("user").order_by("-created_at"):
-        t = jdatetime.datetime.fromgregorian(datetime=timezone.localtime(p.created_at))
+
+    for purchase in qs.select_related(
+        "user", "prescription"
+    ).prefetch_related(
+        "items"
+    ).order_by("-purchase_date"):
+
+        prescription = purchase.prescription
+
+        items = [
+            {
+                "name": item.name,
+                "quantity": item.quantity,
+                "unit_price": item.unit_price,
+                "total_price": item.total_price,
+            }
+            for item in purchase.items.all()
+        ]
+
         rows.append({
-            "id": p.id,
-            "date": t.strftime("%Y/%m/%d %H:%M"),
-            "tracking_code": p.tracking_code,
-            "phone": p.user.phone_number,
-            "national_id": p.national_id,
-            "insurance": p.get_insurance_short(),
-            "status": p.get_status_display(),
-            "original_amount": p.original_amount,
-            "amount": p.amount,
-            "discount": max(p.original_amount - p.amount, 0),
+            "id": purchase.id,
+            "date": _jalali_datetime(purchase.purchase_date),
+            "customer": purchase.user.full_name,
+            "phone": purchase.user.phone_number,
+            "prescription_id": (
+                prescription.id if prescription else ""
+            ),
+            "tracking_code": (
+                prescription.tracking_code if prescription else ""
+            ),
+            "medicine_amount": purchase.medicine_amount,
+            "cosmetic_amount": purchase.cosmetic_amount,
+            "original_amount": purchase.original_amount,
+            "discount": purchase.discount_amount,
+            "discount_percentage": purchase.discount_percentage,
+            "amount": purchase.amount,
+            "description": purchase.description,
+            "items": items,
         })
 
-    now = jdatetime.datetime.fromgregorian(datetime=timezone.localtime()).strftime("%Y/%m/%d %H:%M")
-    html = render_to_string("reports/admin/sales_pdf.html", {
-        "rows": rows,
-        "summary": summary(qs),
-        "months": jalali_monthly(qs),
-        "now": now,
-    })
-    pdf = HTML(string=html, base_url=request.build_absolute_uri("/")).write_pdf()
-    resp = HttpResponse(pdf, content_type="application/pdf")
-    resp["Content-Disposition"] = 'attachment; filename="sales_report.pdf"'
-    return resp
+    now = _jalali_datetime(timezone.now())
+
+    html = render_to_string(
+        "reports/admin/sales_pdf.html",
+        {
+            "rows": rows,
+            "summary": summary(qs),
+            "months": jalali_monthly(qs),
+            "now": now,
+        },
+        request=request
+    )
+
+    pdf = HTML(
+        string=html,
+        base_url=request.build_absolute_uri("/")
+    ).write_pdf()
+
+    response = HttpResponse(
+        pdf,
+        content_type="application/pdf"
+    )
+
+    response["Content-Disposition"] = (
+        'attachment; filename="sales_report.pdf"'
+    )
+
+    return response

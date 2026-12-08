@@ -1,7 +1,6 @@
 import logging
-import re
 from datetime import timedelta
-
+from django.db import transaction
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout
 from django.contrib import messages
@@ -11,6 +10,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from .models import User, OTPCode
 from .sms import send_otp, SMSError
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -143,13 +143,6 @@ class VerifyOTPView(View):
             'resend_total': settings.OTP_RESEND_SECONDS,
         }
 
-    def get(self, request):
-        if request.user.is_authenticated:
-            return redirect('dashboard')
-        if not request.session.get('otp_phone'):
-            return redirect('login')
-        return render(request, self.template_name, self._context(request))
-
     def post(self, request):
         phone_number = request.session.get('otp_phone')
         code = normalize_digits(request.POST.get('code', ''))
@@ -165,27 +158,6 @@ class VerifyOTPView(View):
                 code=code,
                 is_used=False
             ).latest('created_at')
-
-            if not otp.is_valid():
-                messages.error(request, 'کد تایید منقضی شده است. کد جدید دریافت کنید.')
-                return render(request, self.template_name, self._context(request))
-
-            otp.is_used = True
-            otp.save()
-            cache.delete(fail_key)
-
-            user, created = User.objects.get_or_create(phone_number=phone_number)
-            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-
-            request.session.pop('otp_phone', None)
-
-            if created:
-                messages.success(request, 'ثبت نام شما با موفقیت انجام شد!')
-            else:
-                messages.success(request, 'ورود موفقیت آمیز بود!')
-
-            return redirect('dashboard')
-
         except OTPCode.DoesNotExist:
             fails = _count_hit(fail_key, 600)
             if fails >= settings.OTP_MAX_WRONG_ATTEMPTS:
@@ -197,7 +169,60 @@ class VerifyOTPView(View):
                 messages.error(request, 'کد تایید اشتباه است.')
             return render(request, self.template_name, self._context(request))
 
+        if not otp.is_valid():
+            messages.error(request, 'کد تایید منقضی شده است. کد جدید دریافت کنید.')
+            return render(request, self.template_name, self._context(request))
 
+        otp.is_used = True
+        otp.save()
+        cache.delete(fail_key)
+
+        # ایجاد یا بازیابی حساب کاربری و اتصال مشتری حضوری
+        from apps.purchase_credit.models import LoyaltyCustomer
+
+        with transaction.atomic():
+            user, created = User.objects.get_or_create(phone_number=phone_number)
+
+            loyalty_customer = (
+                LoyaltyCustomer.objects
+                .select_for_update()
+                .filter(phone_number=phone_number)
+                .first()
+            )
+
+            if loyalty_customer:
+                if loyalty_customer.user_id is None:
+                    already_linked = LoyaltyCustomer.objects.filter(
+                        user=user
+                    ).exclude(pk=loyalty_customer.pk).exists()
+
+                    if not already_linked:
+                        loyalty_customer.user = user
+                        loyalty_customer.save(update_fields=['user'])
+                    else:
+                        logger.error(
+                            'User %s is already linked to another LoyaltyCustomer.',
+                            user.pk
+                        )
+                elif loyalty_customer.user_id != user.pk:
+                    logger.error(
+                        'LoyaltyCustomer %s is linked to another user.',
+                        loyalty_customer.pk
+                    )
+
+        if not user.is_active:
+            messages.error(request, 'حساب کاربری شما غیرفعال است.')
+            return redirect('login')
+
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        request.session.pop('otp_phone', None)
+
+        if created:
+            messages.success(request, 'ثبت نام شما با موفقیت انجام شد!')
+        else:
+            messages.success(request, 'ورود موفقیت آمیز بود!')
+
+        return redirect('dashboard')
 class ResendOTPView(View):
     """ارسال مجدد کد برای شماره‌ای که در session است."""
 
