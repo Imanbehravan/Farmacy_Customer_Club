@@ -160,6 +160,8 @@ KAVENEGAR_SENDER = config('KAVENEGAR_SENDER', default='').strip()   # فقط ب�
 # قالب پیامک «اعتبار خرید» (Verify Lookup با token, token2, token3). اگر خالی باشد
 # و KAVENEGAR_SENDER تنظیم شده باشد، پیامک ساده فرستاده می‌شود.
 KAVENEGAR_CREDIT_TEMPLATE = config('KAVENEGAR_CREDIT_TEMPLATE', default='').strip()
+# قالب پیامک «تخفیف مشتریان وفادار» (%token درصد، %token2 تاریخ انقضا)
+KAVENEGAR_DISCOUNT_TEMPLATE = config('KAVENEGAR_DISCOUNT_TEMPLATE', default='').strip()
 SMS_TIMEOUT = 10  # ثانیه
 # ارسال پیامک اعتبار در پس‌زمینه تا صندوق‌دار منتظر کاوه‌نگار نماند
 SMS_ASYNC = config('SMS_ASYNC', default=True, cast=bool)

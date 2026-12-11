@@ -6,6 +6,7 @@
     KAVENEGAR_TEMPLATE  نام قالب تایید (مثلاً verify) — متن قالب باید %token داشته باشد
     KAVENEGAR_SENDER    (اختیاری) فقط اگر قالب ندارید و پیامک ساده می‌فرستید
     KAVENEGAR_CREDIT_TEMPLATE  (اختیاری) نام قالب پیامک «اعتبار خرید» (token, token2, token3)
+    KAVENEGAR_DISCOUNT_TEMPLATE (اختیاری) نام قالب پیامک «تخفیف مشتریان وفادار» (token, token2)
 """
 import logging
 
@@ -71,46 +72,66 @@ def send_otp(phone, code):
     _call(url, data, api_key)
 
 
-def send_credit_notice(phone, percentage, code, expires_text):
+def _send_notice(phone, template, tokens, plain_message, config_hint):
     """
-    پیامک «اعتبار خرید برای شما فعال شد».
-
-    اگر KAVENEGAR_CREDIT_TEMPLATE تنظیم شده باشد از Verify Lookup استفاده می‌شود
-    (متن قالب در پنل کاوه‌نگار با %token درصد، %token2 کد و %token3 تاریخ انقضا):
-        اعتبار خرید %token درصدی داروخانه برای شما فعال شد. کد: %token2 | اعتبار تا %token3
-    در غیر این صورت و در صورت وجود KAVENEGAR_SENDER پیامک ساده ارسال می‌شود.
+    ارسال یک پیامک اطلاع‌رسانی:
+      * اگر نام قالب داده شده باشد، با Verify Lookup (token, token2, token3)؛
+      * وگرنه، در صورت وجود KAVENEGAR_SENDER، پیامک ساده.
     """
     api_key = _api_key()
     if not api_key:
         raise SMSError('KAVENEGAR_API_KEY در .env تنظیم نشده است.')
 
-    template = (getattr(settings, 'KAVENEGAR_CREDIT_TEMPLATE', '') or '').strip()
+    template = (template or '').strip()
     if template:
         url = f'{API_BASE}/{api_key}/verify/lookup.json'
-        data = {
-            'receptor': phone,
-            'template': template,
-            'token': str(percentage),
-            'token2': code,
-            'token3': expires_text,
-        }
+        data = {'receptor': phone, 'template': template}
+        for index, value in enumerate(tokens, start=1):
+            data['token' if index == 1 else f'token{index}'] = str(value)
     else:
         sender = (getattr(settings, 'KAVENEGAR_SENDER', '') or '').strip()
         if not sender:
-            raise SMSError(
-                'KAVENEGAR_CREDIT_TEMPLATE یا KAVENEGAR_SENDER باید در .env تنظیم شود.'
-            )
-        pharmacy = getattr(settings, 'PHARMACY_NAME', 'داروخانه')
+            raise SMSError(f'{config_hint} یا KAVENEGAR_SENDER باید در .env تنظیم شود.')
         url = f'{API_BASE}/{api_key}/sms/send.json'
-        data = {
-            'receptor': phone,
-            'sender': sender,
-            'message': (
-                f'اعتبار خرید {percentage} درصدی {pharmacy} برای شما فعال شد.\n'
-                f'کد: {code}\n'
-                f'اعتبار تا {expires_text}\n'
-                f'هنگام خرید اقلام آرایشی-بهداشتی در داروخانه اعمال می‌شود.'
-            ),
-        }
+        data = {'receptor': phone, 'sender': sender, 'message': plain_message}
 
     _call(url, data, api_key)
+
+
+def send_credit_notice(phone, percentage, code, expires_text):
+    """
+    پیامک «اعتبار خرید برای شما فعال شد».
+    قالب کاوه‌نگار (KAVENEGAR_CREDIT_TEMPLATE) با %token درصد، %token2 کد، %token3 تاریخ انقضا.
+    """
+    pharmacy = getattr(settings, 'PHARMACY_NAME', 'داروخانه')
+    _send_notice(
+        phone,
+        getattr(settings, 'KAVENEGAR_CREDIT_TEMPLATE', ''),
+        [percentage, code, expires_text],
+        (
+            f'اعتبار خرید {percentage} درصدی {pharmacy} برای شما فعال شد.\n'
+            f'کد: {code}\n'
+            f'اعتبار تا {expires_text}\n'
+            f'هنگام خرید اقلام آرایشی-بهداشتی در داروخانه اعمال می‌شود.'
+        ),
+        'KAVENEGAR_CREDIT_TEMPLATE',
+    )
+
+
+def send_discount_notice(phone, percentage, expires_text):
+    """
+    پیامک «تخفیف ویژه‌ی مشتریان وفادار برای شما فعال شد».
+    قالب کاوه‌نگار (KAVENEGAR_DISCOUNT_TEMPLATE) با %token درصد و %token2 تاریخ انقضا.
+    """
+    pharmacy = getattr(settings, 'PHARMACY_NAME', 'داروخانه')
+    _send_notice(
+        phone,
+        getattr(settings, 'KAVENEGAR_DISCOUNT_TEMPLATE', ''),
+        [percentage, expires_text],
+        (
+            f'تخفیف {percentage} درصدی ویژه‌ی شما در {pharmacy} فعال شد.\n'
+            f'اعتبار تا {expires_text}\n'
+            f'هنگام خرید اقلام آرایشی-بهداشتی به‌صورت خودکار اعمال می‌شود.'
+        ),
+        'KAVENEGAR_DISCOUNT_TEMPLATE',
+    )

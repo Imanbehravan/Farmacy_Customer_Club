@@ -1,16 +1,47 @@
+import logging
+import threading
 from datetime import timedelta
 
 import jdatetime
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.conf import settings
+from django.db import close_old_connections, transaction
 from django.utils import timezone
 
 from .models import Discount
 
+logger = logging.getLogger(__name__)
+
+
+def _send_discount_sms(phone, percentage, expires_text):
+    """پیامک تخفیف؛ هیچ‌وقت استثنا بیرون نمی‌دهد (ثبت تخفیف نباید خراب شود)."""
+    from apps.accounts import sms
+
+    try:
+        sms.send_discount_notice(phone, percentage, expires_text)
+    except sms.SMSError as exc:
+        logger.error('ارسال پیامک تخفیف به %s ناموفق بود: %s', phone[:4] + '***' + phone[-4:], exc)
+    except Exception:
+        logger.exception('خطای پیش‌بینی‌نشده هنگام ارسال پیامک تخفیف')
+    finally:
+        if getattr(settings, 'SMS_ASYNC', True):
+            close_old_connections()
+
+
+def _dispatch_discount_sms(phone, percentage, expires_text):
+    if getattr(settings, 'SMS_ASYNC', True):
+        threading.Thread(
+            target=_send_discount_sms,
+            args=(phone, percentage, expires_text),
+            daemon=True,
+        ).start()
+    else:
+        _send_discount_sms(phone, percentage, expires_text)
+
 
 def grant_discount(user_id, percentage, days, discount_type='cosmetic'):
     """
-    یک تخفیف شخصی برای کاربر می‌سازد و اعلان داخلی می‌فرستد.
+    یک تخفیف شخصی برای کاربر می‌سازد، اعلان داخلی می‌فرستد و بعد از commit پیامک می‌کند.
     خروجی: (discount, None) یا (None, 'already_active') اگر تخفیف فعال دارد.
     """
     from apps.notifications.models import Notification
@@ -22,7 +53,7 @@ def grant_discount(user_id, percentage, days, discount_type='cosmetic'):
 
     with transaction.atomic():
         # قفل ردیف کاربر تا دوبار کلیک دو تخفیف نسازد
-        get_user_model().objects.select_for_update().get(pk=user_id)
+        user = get_user_model().objects.select_for_update().get(pk=user_id)
         if Discount.objects.filter(
             user_id=user_id, is_used=False, expires_at__gt=now
         ).exists():
@@ -45,5 +76,10 @@ def grant_discount(user_id, percentage, days, discount_type='cosmetic'):
                 f'هنگام خرید در داروخانه، تخفیف به‌صورت خودکار اعمال می‌شود و یک‌بار مصرف است.'
             ),
             notification_type='discount',
+        )
+
+        phone = user.phone_number
+        transaction.on_commit(
+            lambda: _dispatch_discount_sms(phone, percentage, expires_j)
         )
     return discount, None

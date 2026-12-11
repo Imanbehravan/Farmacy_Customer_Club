@@ -47,7 +47,8 @@ def _apply(request, selected, percentage, days, year, month):
     if granted:
         messages.success(
             request,
-            f'تخفیف {percentage}٪ با اعتبار {days} روز برای {len(granted)} مشتری ثبت شد.'
+            f'تخفیف {percentage}٪ با اعتبار {days} روز برای {len(granted)} مشتری ثبت شد؛ '
+            'اعلان داخل برنامه و پیامک برای آن‌ها ارسال می‌شود.'
         )
     if skipped:
         names = '، '.join(r['name'] for r in skipped)
