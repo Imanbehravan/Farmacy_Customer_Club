@@ -105,14 +105,19 @@ def sales_report_excel(request):
 
     for index, purchase in enumerate(qs, start=1):
 
-        customer = purchase.user
+        customer = purchase.user or purchase.purchase_credit_customer
 
-        phone = getattr(customer, "phone_number", "")
-        customer_name = getattr(
-            customer,
-            "full_name",
-            str(customer)
-        )
+        phone = getattr(customer, "phone_number", "") or ""
+
+        if purchase.user_id:
+            customer_name = customer.full_name
+        elif customer is not None:
+            customer_name = (
+                f"{customer.first_name} {customer.last_name}".strip()
+                or customer.phone_number
+            )
+        else:
+            customer_name = "مشتری نامشخص"
 
         items = "، ".join(
             f"{item.name} × {item.quantity}"

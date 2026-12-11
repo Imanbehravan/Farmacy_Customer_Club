@@ -130,6 +130,7 @@ class CustomerCreditAdmin(admin.ModelAdmin):
         'expires_at',
         'is_used',
         'is_active',
+        'sms_sent_at',
     )
 
     list_filter = (
@@ -151,6 +152,7 @@ class CustomerCreditAdmin(admin.ModelAdmin):
         'code',
         'issued_at',
         'used_at',
+        'sms_sent_at',
     )
 
     actions = (

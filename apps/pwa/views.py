@@ -18,7 +18,7 @@ def manifest(request):
         'id': '/',
         'name': settings.SITE_NAME,
         'short_name': settings.PWA_SHORT_NAME,
-        'description': 'باشگاه مشتریان داروخانه؛ ثبت نسخه، مشاوره با داروساز و مزایای ویژه اعضا.',
+        'description': 'داروخانه دکتر شمشیرگران؛ ثبت نسخه، مشاوره با داروساز و مزایای ویژه اعضا.',
         'lang': 'fa',
         'dir': 'rtl',
         'start_url': '/?source=pwa',

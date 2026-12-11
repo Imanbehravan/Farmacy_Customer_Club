@@ -187,8 +187,10 @@ class PurchaseCreditIssueView(View):
             (
                 f'اعتبار با موفقیت صادر شد. '
                 f'کد تخفیف: {credit.code} '
-                f'| درصد تخفیف: {credit.percentage}٪'
+                f'| درصد تخفیف: {credit.percentage}٪ '
+                f'| پیامک اطلاع‌رسانی برای مشتری ارسال می‌شود.'
             )
         )
 
         return redirect('purchase_credit:issue')
+

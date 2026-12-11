@@ -6,6 +6,7 @@ class Notification(models.Model):
     TYPE_CHOICES = [
         ('prescription', 'نسخه'),
         ('discount', 'تخفیف'),
+        ('credit', 'اعتبار خرید'),
         ('broadcast', 'پیام همگانی'),
         ('general', 'عمومی'),
     ]

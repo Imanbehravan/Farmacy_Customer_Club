@@ -1,7 +1,7 @@
 from django.db import models
 from django.conf import settings
+from django.core.validators import MinValueValidator
 from django.utils import timezone
-from datetime import timedelta
 
 
 class GlobalDiscount(models.Model):
@@ -144,81 +144,25 @@ class Purchase(models.Model):
 
         return f"{phone} — {self.amount:,} تومان"
 
-    def save(self, *args, **kwargs):
-        is_new = self.pk is None
-
-        if is_new and self.user_id:
-            self._check_and_create_loyalty_discount()
-
-        super().save(*args, **kwargs)
-
-        # فقط هنگام ایجاد خرید جدید، پاداش وفاداری بررسی شود.
-        if is_new:
-            self._check_and_create_loyalty_discount()
-
-    def _check_and_create_loyalty_discount(self):
-        from datetime import timedelta
-        from apps.notifications.models import Notification
-
-        month_start = timezone.now().replace(
-            day=1, hour=0, minute=0, second=0, microsecond=0
-        )
-
-        threshold = getattr(settings, 'MONTHLY_PURCHASE_THRESHOLD', 1_000_000)
-        discount_pct = getattr(settings, 'DISCOUNT_PERCENTAGE', 10)
-
-        last_used = Discount.objects.filter(
-            user=self.user,
-            is_used=True,
-            used_at__gte=month_start
-        ).order_by('-used_at').first()
-
-        count_from = last_used.used_at if last_used else month_start
-
-        monthly_total = Purchase.objects.filter(
-            user=self.user,
-            purchase_date__gt=count_from
-        ).aggregate(total=models.Sum('amount'))['total'] or 0
-
-        already_rewarded = Discount.objects.filter(
-            user=self.user,
-            is_used=False,
-            expires_at__gt=timezone.now()
-        ).exists()
-
-        if monthly_total >= threshold and not already_rewarded:
-            expire_date = (
-                timezone.now().replace(day=1) + timedelta(days=32)
-            ).replace(
-                day=1, hour=0, minute=0, second=0, microsecond=0
-            )
-
-            Discount.objects.create(
-                user=self.user,
-                discount_type='cosmetic',
-                percentage=discount_pct,
-                expires_at=expire_date
-            )
-
-            Notification.objects.create(
-                user=self.user,
-                title=f'🎉 تخفیف {discount_pct}٪ ویژه باشگاه مشتریان!',
-                message=(
-                    f'تبریک! مجموع خرید شما این ماه به '
-                    f'{monthly_total:,} تومان رسید.\n'
-                    f'یک کد تخفیف {discount_pct}٪ برای اقلام '
-                    f'آرایشی و بهداشتی شما فعال شد.'
-                ),
-                notification_type='discount'
-            )
-
 
 class PurchaseItem(models.Model):
+    CATEGORY_CHOICES = [
+        ('medicine', 'دارویی'),
+        ('cosmetic', 'آرایشی و بهداشتی'),
+    ]
+
     purchase = models.ForeignKey(
         Purchase,
         on_delete=models.CASCADE,
         related_name='items',
         verbose_name='فاکتور'
+    )
+
+    category = models.CharField(
+        max_length=20,
+        choices=CATEGORY_CHOICES,
+        default='cosmetic',
+        verbose_name='دسته‌بندی کالا'
     )
 
     name = models.CharField(
@@ -227,6 +171,7 @@ class PurchaseItem(models.Model):
     )
 
     quantity = models.PositiveIntegerField(
+        validators=[MinValueValidator(1)],
         verbose_name='تعداد'
     )
 

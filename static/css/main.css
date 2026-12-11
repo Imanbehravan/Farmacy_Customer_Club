@@ -573,3 +573,155 @@ body.drawer-open .drawer { transform: none; }
   color: var(--ink); font-size: 1.05rem; transition: background var(--transition);
 }
 .icon-btn:hover { background: var(--matcha-100); }
+
+/* ============================================================
+   کیف اعتبار خرید + جشن اعتبار تازه
+   ============================================================ */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.no-scroll { overflow: hidden; }
+
+.wallet { margin-top: .9rem; }
+.wallet-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .7rem; }
+.wallet-head h3 { font-size: 1.02rem; font-weight: 800; display: flex; align-items: center; gap: .45rem; }
+.wallet-head h3 i { color: var(--matcha-600); }
+.wallet-count { font-size: .72rem; font-weight: 800; color: var(--matcha-800); background: var(--matcha-100); border-radius: 99px; padding: .15rem .7rem; }
+.wallet-list { display: grid; gap: .8rem; }
+@media (min-width: 760px) { .wallet-list { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); } }
+
+/* بلیت اعتبار */
+.vcr {
+  --notch: var(--paper); --bd: var(--matcha-200);
+  position: relative; display: flex; align-items: stretch; direction: rtl; overflow: hidden;
+  background: #fff; border: 1.5px solid var(--bd); border-radius: 18px;
+  box-shadow: 0 8px 24px -14px rgba(43, 63, 28, .45);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.vcr:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgba(43, 63, 28, .5); }
+.vcr-stub {
+  position: relative; flex: none; width: 96px; display: grid; place-content: center; text-align: center; color: #fff;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255,255,255,.22), transparent 45%),
+    linear-gradient(160deg, var(--matcha-600), var(--matcha-800));
+  border-radius: 0 16px 16px 0;
+}
+.vcr-stub b { font-size: 2.3rem; line-height: 1; font-weight: 900; letter-spacing: -.02em; direction: ltr; }
+.vcr-stub b small { font-size: 1.05rem; font-weight: 700; margin-inline-start: .1rem; }
+.vcr-stub span { font-family: 'Mirza', 'Vazirmatn', serif; font-size: 1.05rem; margin-top: .25rem; opacity: .92; }
+/* خط پرفراژ و دو نیم‌دایره (کارت overflow:hidden است و نیمه‌ی بیرونی بریده می‌شود) */
+.vcr-stub::before, .vcr-stub::after {
+  content: ''; position: absolute; left: -11px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--notch); border: 1.5px solid var(--bd);
+}
+.vcr-stub::before { top: -12px; }
+.vcr-stub::after  { bottom: -12px; }
+.vcr-stub { border-left: 2px dashed rgba(255,255,255,.55); }
+.vcr-main { flex: 1; min-width: 0; padding: .95rem 1.05rem .9rem; display: grid; gap: .5rem; }
+.vcr-main h4 { font-size: .98rem; font-weight: 800; line-height: 1.5; }
+.vcr-for { font-size: .74rem; color: var(--muted); margin-top: -.3rem; }
+
+.vcr-code { display: flex; align-items: center; justify-content: space-between; gap: .6rem; background: var(--matcha-50); border: 1.5px dashed var(--matcha-400); border-radius: 12px; padding: .3rem .35rem .3rem .75rem; }
+.vcr-code code { font-family: 'Courier New', ui-monospace, monospace; font-size: 1.12rem; font-weight: 800; letter-spacing: .16em; color: var(--matcha-900); user-select: all; overflow-wrap: anywhere; }
+.vcr-copy {
+  flex: none; display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .8rem; border-radius: 9px;
+  background: var(--matcha-700); color: #fff; font-size: .76rem; font-weight: 700; transition: background .2s ease, transform .15s ease;
+}
+.vcr-copy:hover { background: var(--matcha-800); }
+.vcr-copy:active { transform: scale(.96); }
+.vcr-copy.done { background: var(--matcha-500); }
+
+.vcr-life { display: grid; gap: .35rem; }
+.vcr-bar { height: 6px; background: var(--matcha-100); border-radius: 99px; overflow: hidden; }
+.vcr-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--matcha-400), var(--matcha-600)); }
+.vcr-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .74rem; color: var(--muted); }
+.vcr-meta i { margin-inline-end: .25rem; color: var(--matcha-600); }
+.vcr-meta strong { color: var(--matcha-800); font-weight: 800; }
+.vcr-soon { --bd: #e9c98a; }
+.vcr-soon .vcr-bar i { background: linear-gradient(90deg, #e3b25a, #c98a2b); }
+.vcr-soon .vcr-meta strong { color: #9a6410; }
+
+@media (max-width: 380px) {
+  .vcr-stub { width: 78px; }
+  .vcr-stub b { font-size: 1.9rem; }
+  .vcr-code code { font-size: .98rem; letter-spacing: .1em; }
+  .vcr-copy span { display: none; }
+}
+
+.wallet-hint { margin-top: .7rem; font-size: .76rem; color: var(--muted); display: flex; gap: .45rem; align-items: flex-start; line-height: 1.8; }
+.wallet-hint i { color: var(--matcha-500); margin-top: .35rem; }
+.wallet-empty { display: flex; gap: .9rem; align-items: center; background: #fff; border: 1.5px dashed var(--matcha-300); border-radius: 18px; padding: 1rem 1.1rem; }
+.wallet-empty-ico { flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--matcha-100); color: var(--matcha-700); display: grid; place-items: center; font-size: 1.4rem; transform: rotate(-8deg); }
+.wallet-empty strong { font-size: .92rem; display: block; }
+.wallet-empty p { font-size: .78rem; color: var(--muted); line-height: 1.9; margin-top: .1rem; }
+.wallet-history { margin-top: .7rem; font-size: .8rem; }
+.wallet-history summary { cursor: pointer; color: var(--matcha-700); font-weight: 700; padding: .3rem 0; }
+.wallet-history ul { list-style: none; display: grid; gap: .35rem; margin-top: .3rem; }
+.wallet-history li { display: flex; justify-content: space-between; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .45rem .8rem; }
+.wallet-history em { font-style: normal; font-size: .7rem; font-weight: 800; border-radius: 99px; padding: .1rem .6rem; }
+.wallet-history em.is-used { background: var(--matcha-100); color: var(--matcha-800); }
+.wallet-history em.is-expired { background: #f3ede2; color: #7a5412; }
+
+/* ───── جشن اعتبار تازه ───── */
+.cel { position: fixed; inset: 0; z-index: 500; display: grid; place-items: end center; background: rgba(23, 26, 19, .58); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: celFade .35s ease both; }
+.cel.leaving { animation: celFadeOut .3s ease both; }
+.cel-card {
+  position: relative; width: min(460px, 100%); text-align: center; overflow: hidden; isolation: isolate;
+  padding: 3.4rem 1.4rem calc(1.4rem + var(--safe-bottom));
+  background: radial-gradient(120% 80% at 50% -10%, var(--matcha-100), #fff 62%);
+  border-radius: 30px 30px 0 0; box-shadow: 0 -20px 60px rgba(0, 0, 0, .25);
+  animation: celUp .55s cubic-bezier(.2, 1.1, .3, 1) both;
+}
+.cel.leaving .cel-card { animation: celDown .3s ease both; }
+@media (min-width: 720px) { .cel { place-items: center; padding: 1rem; } .cel-card { border-radius: 30px; padding-bottom: 1.6rem; } }
+.cel-x { position: absolute; top: .8rem; inset-inline-start: .8rem; width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.8); color: var(--ink); display: grid; place-items: center; z-index: 3; }
+.cel-x:hover { background: #fff; }
+.cel-gift { position: absolute; top: -34px; left: 50%; width: 92px; height: 92px; margin-left: -46px; z-index: 2; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(150deg, var(--matcha-500), var(--matcha-800)); color: #fff; font-size: 2.3rem; box-shadow: 0 14px 30px -8px rgba(60, 87, 40, .7); animation: celPop .8s .15s cubic-bezier(.2, 1.4, .4, 1) both; }
+.cel-gift i { animation: celWiggle 2.6s 1s ease-in-out infinite; transform-origin: 50% 80%; }
+.cel-ring { position: absolute; inset: -8px; border-radius: 50%; border: 2px solid var(--matcha-400); animation: celRing 2.4s 1s ease-out infinite; }
+.cel-kicker { font-family: 'Mirza', 'Vazirmatn', serif; font-size: 1.2rem; color: var(--matcha-600); margin-top: .8rem; }
+.cel-card h2 { font-size: 1.5rem; font-weight: 900; line-height: 1.5; margin: .1rem 0 .4rem; color: var(--matcha-900); }
+.cel-sub { font-size: .86rem; line-height: 2; color: #4d5545; white-space: pre-line; }
+.cel-sub b { color: var(--matcha-800); }
+.cel-code { margin: 1rem auto .3rem; max-width: 330px; display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; align-items: center; background: #fff; border: 2px dashed var(--matcha-400); border-radius: 16px; padding: .6rem .6rem .6rem .9rem; text-align: right; }
+.cel-code span { grid-column: 1 / -1; font-size: .68rem; color: var(--muted); font-weight: 700; }
+.cel-code code { font-family: 'Courier New', ui-monospace, monospace; font-size: 1.4rem; font-weight: 900; letter-spacing: .2em; color: var(--matcha-900); }
+.cel-actions { display: flex; gap: .6rem; margin-top: 1.1rem; }
+.cel-actions .btn { flex: 1; }
+
+.cel-confetti { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+.cel-confetti i { position: absolute; top: -16px; left: calc(var(--x) * 1%); width: 8px; height: 14px; border-radius: 2px; background: var(--c); opacity: 0; transform: rotate(var(--r)); animation: celFall var(--t) var(--d) cubic-bezier(.25, .6, .4, 1) 1 both; }
+.cel-confetti i:nth-child(1) { --x: 44; --c: #b9d08f; --r: -42deg; --d: 0.65s; --t: 2.4s; }
+.cel-confetti i:nth-child(2) { --x: 12; --c: #4e7034; --r: 57deg; --d: 0.2s; --t: 3.2s; }
+.cel-confetti i:nth-child(3) { --x: 77; --c: #c98a2b; --r: -66deg; --d: 0.8s; --t: 2.8s; }
+.cel-confetti i:nth-child(4) { --x: 7; --c: #e3b25a; --r: -58deg; --d: 0.65s; --t: 3.6s; }
+.cel-confetti i:nth-child(5) { --x: 11; --c: #9ab96a; --r: -19deg; --d: 0.2s; --t: 3.6s; }
+.cel-confetti i:nth-child(6) { --x: 10; --c: #7da150; --r: 64deg; --d: 0.2s; --t: 2.8s; }
+.cel-confetti i:nth-child(7) { --x: 83; --c: #b9d08f; --r: 80deg; --d: 0.8s; --t: 2.4s; }
+.cel-confetti i:nth-child(8) { --x: 76; --c: #4e7034; --r: 69deg; --d: 0.65s; --t: 2.4s; }
+.cel-confetti i:nth-child(9) { --x: 31; --c: #c98a2b; --r: -69deg; --d: 0.8s; --t: 2.8s; }
+.cel-confetti i:nth-child(10) { --x: 40; --c: #e3b25a; --r: 27deg; --d: 0.35s; --t: 2.4s; }
+.cel-confetti i:nth-child(11) { --x: 76; --c: #9ab96a; --r: -2deg; --d: 0.8s; --t: 2.8s; }
+.cel-confetti i:nth-child(12) { --x: 16; --c: #7da150; --r: 68deg; --d: 0.8s; --t: 2.8s; }
+.cel-confetti i:nth-child(13) { --x: 50; --c: #b9d08f; --r: -56deg; --d: 0.8s; --t: 2.4s; }
+.cel-confetti i:nth-child(14) { --x: 75; --c: #4e7034; --r: -65deg; --d: 0.8s; --t: 2.8s; }
+.cel-confetti i:nth-child(15) { --x: 66; --c: #c98a2b; --r: 56deg; --d: 0.65s; --t: 3.2s; }
+.cel-confetti i:nth-child(16) { --x: 62; --c: #e3b25a; --r: 69deg; --d: 0.65s; --t: 3.2s; }
+.cel-confetti i:nth-child(17) { --x: 41; --c: #9ab96a; --r: -17deg; --d: 1.1s; --t: 2.8s; }
+.cel-confetti i:nth-child(18) { --x: 92; --c: #7da150; --r: -18deg; --d: 0.2s; --t: 3.2s; }
+
+@keyframes celFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes celFadeOut { to { opacity: 0; } }
+@keyframes celUp { from { transform: translateY(70px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes celDown { to { transform: translateY(50px); opacity: 0; } }
+@keyframes celPop { from { transform: scale(0) rotate(-30deg); } to { transform: none; } }
+@keyframes celWiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-10deg); } 86% { transform: rotate(9deg); } 94% { transform: rotate(-5deg); } }
+@keyframes celRing { from { transform: scale(1); opacity: .7; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes celFall { 0% { opacity: 0; transform: translateY(0) rotate(var(--r)); } 10% { opacity: 1; } 100% { opacity: 0; transform: translateY(560px) rotate(calc(var(--r) + 420deg)); } }
+@media (prefers-reduced-motion: reduce) {
+  .cel, .cel-card, .cel-gift, .cel-gift i, .cel-ring { animation: none !important; }
+  .cel-confetti { display: none; }
+}
+
+/* اعلان نوع «اعتبار» در فهرست */
+.notif-card.is-credit, .notif-row.is-credit { border-color: var(--matcha-400); background: linear-gradient(100deg, var(--matcha-50), #fff); }
+.notif-card.is-credit .notif-icon-wrap, .notif-row.is-credit .notif-icon-wrap { background: linear-gradient(150deg, var(--matcha-500), var(--matcha-700)); color: #fff; }

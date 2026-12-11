@@ -7,6 +7,7 @@
   const ICONS = {
     prescription: 'fa-file-medical',
     discount: 'fa-tag',
+    credit: 'fa-gift',
     broadcast: 'fa-bullhorn',
     general: 'fa-bell',
   };
@@ -30,7 +31,7 @@
       return;
     }
     list.innerHTML = items.map(function (n) {
-      return '<div class="notif-card ' + (n.is_read ? '' : 'unread') + '" data-id="' + esc(n.id) + '">' +
+      return '<div class="notif-card ' + (n.is_read ? '' : 'unread') + (n.type === 'credit' ? ' is-credit' : '') + '" data-id="' + esc(n.id) + '">' +
         '<div class="notif-icon-wrap"><i class="fas ' + (ICONS[n.type] || ICONS.general) + '"></i></div>' +
         '<div class="notif-body"><strong>' + esc(n.title) + '</strong><p>' + esc(n.message) + '</p>' +
         '<small>' + esc(n.created_at) + '</small></div>' +

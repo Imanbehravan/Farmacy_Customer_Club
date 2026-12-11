@@ -48,8 +48,8 @@
                         <span class="ui-stat-value" id="uiMonthly"></span>
                     </div>
                     <div class="ui-stat">
-                        <span class="ui-stat-label">تا هدف باقی‌مانده</span>
-                        <span class="ui-stat-value" id="uiRemaining"></span>
+                        <span class="ui-stat-label">اعتبار خرید فعال</span>
+                        <span class="ui-stat-value" id="uiCredits"></span>
                     </div>
                 </div>
 
@@ -58,33 +58,31 @@
                     <span id="loyaltyText"></span>
                 </div>
             </div>
-
-            <div class="progress-wrapper">
-                <div class="progress-label">
-                    <span>پیشرفت باشگاه مشتریان این ماه</span>
-                    <span id="progressPct"></span>
-                </div>
-                <div class="progress-track">
-                    <div id="progressBar" class="progress-bar"></div>
-                </div>
-            </div>
         </div>
-    </div>
-
-
-
-    <!-- Monthly progress bar -->
-    <div style="margin-top:.8rem">
-      <div style="display:flex;justify-content:space-between;font-size:.75rem;color:#64748b;margin-bottom:.3rem">
-        <span>پیشرفت باشگاه مشتریان این ماه</span>
-        <span id="progressPct"></span>
-      </div>
-      <div style="height:8px;background:#e8f0ec;border-radius:4px;overflow:hidden">
-        <div id="progressBar" style="height:100%;background:linear-gradient(90deg,#4e7034,#7da150);border-radius:4px;transition:width .6s ease;width:0%"></div>
-      </div>
     </div>
   </div>
 
+</div>
+
+<!-- مشتری جدید: ثبت اطلاعات حضوری -->
+<div id="newCustomerCard" class="admin-card section-card" style="display:none">
+    <div class="admin-card-header">
+        <h3><i class="fas fa-user-plus"></i> مشتری جدید</h3>
+        <span class="form-hint">با ثبت اولین فاکتور، مشتری به‌صورت حضوری در باشگاه ذخیره می‌شود.</span>
+    </div>
+
+    <div class="section-body">
+        <div class="new-customer-row">
+            <div class="form-group">
+                <label for="newFirstName">نام (اختیاری)</label>
+                <input type="text" id="newFirstName" class="form-input" maxlength="100">
+            </div>
+            <div class="form-group">
+                <label for="newLastName">نام خانوادگی (اختیاری)</label>
+                <input type="text" id="newLastName" class="form-input" maxlength="100">
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- STEP 2: انتخاب نسخه -->
@@ -94,7 +92,7 @@
     </div>
 
     <div class="section-body">
-        <div class="form-group">
+        <div class="form-group" id="rxPickGroup">
             <label>نسخه‌های آماده تحویل امروز</label>
             <select id="prescriptionSelect" class="form-input"
                     onchange="selectPrescription()">
@@ -124,7 +122,37 @@
 
         <div id="noPrescriptionMessage" class="info-message">
             <i class="fas fa-info-circle"></i>
-            در صورت نداشتن نسخه، می‌توانید فاکتور اقلام آرایشی و بهداشتی صادر کنید.
+            اگر نسخه‌ی آنلاین ندارد، اقلام دارویی را پایین‌تر دستی وارد کنید
+            یا فقط فاکتور اقلام آرایشی و بهداشتی صادر کنید.
+        </div>
+
+        <div id="manualMedicine">
+            <div class="manual-med-head">
+                <strong>اقلام دارویی (بدون نسخه‌ی آنلاین)</strong>
+                <button type="button" class="btn btn-sm btn-outline" onclick="addMedicineItem()">
+                    <i class="fas fa-plus"></i> افزودن دارو
+                </button>
+            </div>
+
+            <div class="items-table-wrap">
+                <table class="items-table">
+                    <thead>
+                        <tr>
+                            <th>نام دارو</th>
+                            <th>تعداد</th>
+                            <th>قیمت واحد پس از بیمه (تومان)</th>
+                            <th>قیمت کل (تومان)</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="medicineItemsBody"></tbody>
+                </table>
+            </div>
+
+            <div class="medicine-total">
+                <span>جمع اقلام دارویی:</span>
+                <strong id="medicineManualTotal">۰ تومان</strong>
+            </div>
         </div>
     </div>
 </div>
@@ -218,6 +246,8 @@
     {% csrf_token %}
 
     <input type="hidden" name="phone_number" id="fPhone">
+    <input type="hidden" name="new_first_name" id="fNewFirst">
+    <input type="hidden" name="new_last_name" id="fNewLast">
     <input type="hidden" name="prescription_id" id="fPrescription">
     <input type="hidden" name="description" id="fDescription">
     <input type="hidden" name="discount_source" id="fDiscSrc">
@@ -318,6 +348,10 @@
 
 {% block extra_css %}
 <style>
+.new-customer-row { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+@media (max-width:560px) { .new-customer-row { grid-template-columns:1fr; } }
+#manualMedicine { margin-top:1rem; }
+.manual-med-head { display:flex; align-items:center; justify-content:space-between; gap:.6rem; margin-bottom:.6rem; font-size:.9rem; }
 
 .step-badge {
     display:inline-flex;
@@ -594,6 +628,7 @@ let selectedCampaignId = '';
 let selectedPurchaseCreditId = '';
 
 let itemCounter = 0;
+let medicineItemCounter = 0;
 
 const fmt = value =>
     Number(value || 0).toLocaleString('fa-IR');
@@ -642,6 +677,7 @@ async function searchUser() {
 
     [
         'userInfoCard',
+        'newCustomerCard',
         'purchaseFormCard',
         'cosmeticCard',
         'descriptionCard',
@@ -668,33 +704,53 @@ async function searchUser() {
             throw new Error('خطای سرور: ' + response.status);
         }
 
-        const data = await response.json();
+        let data = await response.json();
 
-        if (!data.found) {
-            status.textContent = 'مشتری پیدا نشد.';
-            status.style.color = '#ef4444';
-            return;
-        }
+        // شماره ناشناخته: مشتری جدید حضوری؛ هنگام ثبت فاکتور ذخیره می‌شود
+        const isNew = !data.found;
 
-        currentUser = data;
+        currentUser = isNew
+            ? {
+                found: false,
+                is_new_customer: true,
+                is_registered: false,
+                phone: phone,
+                name: '',
+                monthly_total: 0,
+                loyalty_discount: null,
+                campaigns: [],
+                purchase_credits: [],
+                ready_prescriptions: []
+            }
+            : data;
+
+        data = currentUser;
 
         renderUserInfo(data);
         renderPrescriptions(data.ready_prescriptions || []);
         renderDiscountOptions(data);
 
         document.getElementById('userInfoCard').style.display = 'block';
+        document.getElementById('newCustomerCard').style.display =
+            isNew ? 'block' : 'none';
+        document.getElementById('newFirstName').value = '';
+        document.getElementById('newLastName').value = '';
         document.getElementById('purchaseFormCard').style.display = 'block';
         document.getElementById('cosmeticCard').style.display = 'block';
         document.getElementById('descriptionCard').style.display = 'block';
         document.getElementById('discountCard').style.display = 'block';
 
         document.getElementById('itemsBody').innerHTML = '';
+        document.getElementById('medicineItemsBody').innerHTML = '';
         document.getElementById('descriptionInput').value = '';
 
         itemCounter = 0;
+        medicineItemCounter = 0;
         addItem();
 
-        status.textContent = 'مشتری با موفقیت پیدا شد.';
+        status.textContent = isNew
+            ? 'مشتری جدید است؛ با ثبت فاکتور در باشگاه ذخیره می‌شود.'
+            : 'مشتری با موفقیت پیدا شد.';
         status.style.color = '#059669';
 
         updateSummary();
@@ -712,29 +768,19 @@ function renderUserInfo(data) {
     document.getElementById('uiPhone').textContent = data.phone || '';
 
     document.getElementById('uiCustomerType').textContent =
-        data.is_registered === false
-            ? 'مشتری حضوری'
-            : 'مشتری ثبت‌نام‌شده';
+        data.is_new_customer
+            ? 'مشتری جدید'
+            : data.is_registered === false
+                ? 'مشتری حضوری'
+                : 'مشتری ثبت‌نام‌شده';
 
     document.getElementById('uiMonthly').textContent =
         fmt(data.monthly_total) + ' تومان';
 
-    const threshold = Number(data.threshold || 0);
-    const monthlyTotal = Number(data.monthly_total || 0);
+    const creditCount = (data.purchase_credits || []).length;
 
-    const remaining = Math.max(0, threshold - monthlyTotal);
-
-    document.getElementById('uiRemaining').textContent =
-        remaining ? fmt(remaining) + ' تومان' : 'هدف حاصل شد';
-
-    const pct = Math.min(
-        100,
-        threshold ? monthlyTotal / threshold * 100 : 0
-    );
-
-    document.getElementById('progressBar').style.width = pct + '%';
-    document.getElementById('progressPct').textContent =
-        Math.round(pct) + '٪';
+    document.getElementById('uiCredits').textContent =
+        creditCount ? creditCount + ' مورد' : 'ندارد';
 
     const badge = document.getElementById('loyaltyBadge');
 
@@ -767,6 +813,9 @@ function renderPrescriptions(prescriptions) {
 
     document.getElementById('prescriptionDetails').style.display = 'none';
     document.getElementById('noPrescriptionMessage').style.display = 'block';
+    document.getElementById('manualMedicine').style.display = 'block';
+    document.getElementById('rxPickGroup').style.display =
+        prescriptions.length ? 'block' : 'none';
 
     selectedPrescription = null;
 }
@@ -784,12 +833,20 @@ function selectPrescription() {
     const details = document.getElementById('prescriptionDetails');
     const empty = document.getElementById('noPrescriptionMessage');
 
+    const manual = document.getElementById('manualMedicine');
+
     if (!selectedPrescription) {
         details.style.display = 'none';
         empty.style.display = 'block';
+        manual.style.display = 'block';
         updateSummary();
         return;
     }
+
+    // نسخه و اقلام دستی با هم ثبت نمی‌شوند
+    document.getElementById('medicineItemsBody').innerHTML = '';
+    medicineItemCounter = 0;
+    manual.style.display = 'none';
 
     empty.style.display = 'none';
     details.style.display = 'block';
@@ -866,6 +923,70 @@ function removeItem(id) {
     if (row) row.remove();
 
     updateSummary();
+}
+
+// اقلام دارویی دستی (برای مشتری بدون نسخه‌ی آنلاین)
+function addMedicineItem() {
+    const tbody = document.getElementById('medicineItemsBody');
+    const id = ++medicineItemCounter;
+
+    const tr = document.createElement('tr');
+    tr.dataset.itemId = id;
+
+    tr.innerHTML = `
+        <td><input type="text" class="item-name" placeholder="نام دارو" maxlength="200"></td>
+        <td><input type="number" class="item-quantity" min="1" step="1" value="1"></td>
+        <td><input type="number" class="item-price" min="0" step="1" placeholder="قیمت واحد"></td>
+        <td class="item-total">۰ تومان</td>
+        <td>
+            <button type="button" class="remove-item" onclick="removeMedicineItem(${id})">
+                <i class="fas fa-trash"></i>
+            </button>
+        </td>
+    `;
+
+    tbody.appendChild(tr);
+
+    tr.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', updateSummary);
+    });
+
+    updateSummary();
+}
+
+function removeMedicineItem(id) {
+    const row = document.querySelector(
+        `#medicineItemsBody tr[data-item-id="${id}"]`
+    );
+
+    if (row) row.remove();
+
+    updateSummary();
+}
+
+function getMedicineItems() {
+    const items = [];
+
+    document.querySelectorAll('#medicineItemsBody tr').forEach(row => {
+        const name = row.querySelector('.item-name').value.trim();
+        const quantity = money(row.querySelector('.item-quantity').value);
+        const price = money(row.querySelector('.item-price').value);
+        const total = quantity * price;
+
+        row.querySelector('.item-total').textContent = fmt(total) + ' تومان';
+
+        if (name && quantity > 0 && price >= 0) {
+            items.push({ name, quantity, price, total });
+        }
+    });
+
+    return items;
+}
+
+function getMedicineAmount() {
+    if (selectedPrescription) return money(selectedPrescription.amount);
+
+    return getMedicineItems().reduce((sum, item) => sum + item.total, 0);
 }
 
 // محاسبه اقلام آرایشی
@@ -1068,12 +1189,13 @@ function updateSummary() {
         0
     );
 
-    const medicineAmount = selectedPrescription
-        ? money(selectedPrescription.amount)
-        : 0;
+    const medicineAmount = getMedicineAmount();
 
     document.getElementById('cosmeticTotal').textContent =
         fmt(cosmeticAmount) + ' تومان';
+
+    document.getElementById('medicineManualTotal').textContent =
+        fmt(selectedPrescription ? 0 : medicineAmount) + ' تومان';
 
     // بدون کالای آرایشی، تخفیف قابل اعمال نیست.
     const discountPct = cosmeticAmount > 0
@@ -1154,9 +1276,12 @@ function submitPurchase() {
     if (button.disabled) return;
 
     const items = getCosmeticItems();
+    const medicineItems = selectedPrescription ? [] : getMedicineItems();
 
-    // اعتبارسنجی ردیف‌های ناقص
-    const rows = document.querySelectorAll('#itemsBody tr');
+    // اعتبارسنجی ردیف‌های ناقص (آرایشی و دارویی)
+    const rows = document.querySelectorAll(
+        '#itemsBody tr, #medicineItemsBody tr'
+    );
 
     for (const row of rows) {
         const name = row.querySelector('.item-name').value.trim();
@@ -1176,9 +1301,7 @@ function submitPurchase() {
         }
     }
 
-    const medicineAmount = selectedPrescription
-        ? money(selectedPrescription.amount)
-        : 0;
+    const medicineAmount = getMedicineAmount();
 
     const cosmeticAmount = items.reduce(
         (sum, item) => sum + item.total,
@@ -1186,7 +1309,7 @@ function submitPurchase() {
     );
 
     if (medicineAmount <= 0 && cosmeticAmount <= 0) {
-        alert('برای ثبت فاکتور باید نسخه یا حداقل یک کالای آرایشی داشته باشید.');
+        alert('برای ثبت فاکتور باید نسخه، یک قلم دارویی یا حداقل یک کالای آرایشی داشته باشید.');
         return;
     }
 
@@ -1216,6 +1339,14 @@ function submitPurchase() {
 
     document.getElementById('fPhone').value = phone;
 
+    document.getElementById('fNewFirst').value = currentUser.is_new_customer
+        ? document.getElementById('newFirstName').value.trim()
+        : '';
+
+    document.getElementById('fNewLast').value = currentUser.is_new_customer
+        ? document.getElementById('newLastName').value.trim()
+        : '';
+
     document.getElementById('fPrescription').value =
         selectedPrescription ? selectedPrescription.id : '';
 
@@ -1234,6 +1365,13 @@ function submitPurchase() {
 
     document.getElementById('fPurchaseCreditId').value =
         cosmeticAmount > 0 ? selectedPurchaseCreditId : '';
+
+    // اقلام دارویی دستی
+    medicineItems.forEach(item => {
+        addHiddenField(form, 'medicine_item_name[]', item.name);
+        addHiddenField(form, 'medicine_item_quantity[]', item.quantity);
+        addHiddenField(form, 'medicine_item_price[]', item.price);
+    });
 
     // ارسال اقلام آرایشی به سرور
     items.forEach(item => {

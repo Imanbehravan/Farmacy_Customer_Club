@@ -254,6 +254,13 @@ class CustomerCredit(models.Model):
         verbose_name='فعال'
     )
 
+    sms_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name='زمان ارسال پیامک'
+    )
+
     class Meta:
         ordering = ['-issued_at']
         verbose_name = 'اعتبار مشتری'
@@ -271,3 +278,9 @@ class CustomerCredit(models.Model):
             and not self.is_used
             and self.expires_at > now
         )
+
+    @property
+    def days_left(self):
+        """تعداد روزهای باقی‌مانده (حداقل ۰)."""
+        seconds = (self.expires_at - timezone.now()).total_seconds()
+        return max(0, int(-(-seconds // 86400)))

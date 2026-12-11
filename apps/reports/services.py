@@ -12,7 +12,7 @@ def base_queryset():
     """دریافت فاکتورها برای گزارش مالی"""
     return (
         Purchase.objects
-        .select_related('user', 'prescription')
+        .select_related('user', 'prescription', 'purchase_credit_customer')
         .prefetch_related('items')
         .annotate(report_amount=F('amount'))
     )

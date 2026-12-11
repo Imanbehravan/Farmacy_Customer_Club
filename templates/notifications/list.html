@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}اعلان‌ها | باشگاه مشتریان{% endblock %}
+{% block title %}اعلان‌ها | {{ PHARMACY_NAME }}{% endblock %}
 {% block page_title %}اعلان‌ها{% endblock %}
 
 {% block content %}
@@ -23,10 +23,11 @@
     {% if items %}
     <div class="notif-list">
         {% for n in items %}
-        <div class="notif-card {% if not n.is_read %}unread{% endif %}" data-id="{{ n.id }}" {% if not n.is_read %}onclick="markRead({{ n.id }}); this.classList.remove('unread'); this.querySelector('.notif-dot')?.remove()"{% endif %}>
+        <div class="notif-card {% if not n.is_read %}unread{% endif %}{% if n.notification_type == 'credit' %} is-credit{% endif %}" data-id="{{ n.id }}" {% if not n.is_read %}onclick="markRead({{ n.id }}); this.classList.remove('unread'); this.querySelector('.notif-dot')?.remove()"{% endif %}>
             <div class="notif-icon-wrap">
                 {% if n.notification_type == 'prescription' %}<i class="fas fa-file-medical"></i>
                 {% elif n.notification_type == 'discount' %}<i class="fas fa-tag"></i>
+                {% elif n.notification_type == 'credit' %}<i class="fas fa-gift"></i>
                 {% elif n.notification_type == 'broadcast' %}<i class="fas fa-bullhorn"></i>
                 {% else %}<i class="fas fa-bell"></i>{% endif %}
             </div>

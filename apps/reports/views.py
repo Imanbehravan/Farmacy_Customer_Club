@@ -14,6 +14,23 @@ from .filters import PurchaseFilter
 from .services import base_queryset, jalali_monthly, summary
 
 
+def _customer_name(purchase):
+    """نام مشتری؛ مشتری حضوری حساب کاربری ندارد."""
+    if purchase.user_id:
+        return purchase.user.full_name
+    lc = purchase.purchase_credit_customer
+    if lc:
+        return f"{lc.first_name} {lc.last_name}".strip() or lc.phone_number
+    return "مشتری نامشخص"
+
+
+def _customer_phone(purchase):
+    if purchase.user_id:
+        return purchase.user.phone_number
+    lc = purchase.purchase_credit_customer
+    return lc.phone_number if lc else ""
+
+
 def staff_only(view):
     """دسترسی فقط برای کاربران واردشده با سطح دسترسی staff"""
 
@@ -149,7 +166,7 @@ def sales_pdf(request):
     rows = []
 
     for purchase in qs.select_related(
-        "user", "prescription"
+        "user", "prescription", "purchase_credit_customer"
     ).prefetch_related(
         "items"
     ).order_by("-purchase_date"):
@@ -169,8 +186,8 @@ def sales_pdf(request):
         rows.append({
             "id": purchase.id,
             "date": _jalali_datetime(purchase.purchase_date),
-            "customer": purchase.user.full_name,
-            "phone": purchase.user.phone_number,
+            "customer": _customer_name(purchase),
+            "phone": _customer_phone(purchase),
             "prescription_id": (
                 prescription.id if prescription else ""
             ),

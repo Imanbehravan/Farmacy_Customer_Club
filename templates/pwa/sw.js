@@ -72,7 +72,7 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
 
-  const title = data.title || 'باشگاه مشتریان داروخانه';
+  const title = data.title || 'داروخانه دکتر شمشیرگران';
   const options = {
     body: data.body || '',
     icon: data.icon || CONFIG.icon,

@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% load static %}
-{% block title %}پروفایل | باشگاه مشتریان{% endblock %}
+{% block title %}پروفایل | {{ PHARMACY_NAME }}{% endblock %}
 {% block page_title %}پروفایل و تنظیمات{% endblock %}
 
 {% block content %}
@@ -50,7 +50,7 @@
 
     <div class="card" data-install-card>
         <h3><i class="fas fa-mobile-screen-button"></i> نصب اپلیکیشن</h3>
-        <p>باشگاه مشتریان را مثل یک برنامه روی گوشی یا کامپیوتر نصب کنید؛ بدون نیاز به فروشگاه اپلیکیشن.</p>
+        <p>{{ PHARMACY_NAME }} را مثل یک برنامه روی گوشی یا کامپیوتر نصب کنید؛ بدون نیاز به فروشگاه اپلیکیشن.</p>
         <div class="row-actions">
             <button type="button" class="btn btn-primary" data-pwa-install hidden><i class="fas fa-download"></i> نصب اپلیکیشن</button>
         </div>

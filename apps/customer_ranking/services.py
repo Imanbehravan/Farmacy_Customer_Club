@@ -43,6 +43,7 @@ def get_monthly_ranking(j_year, j_month):
         .filter(
             purchase_date__gte=start,
             purchase_date__lt=end,
+            user__isnull=False,
         )
         .values(
             'user_id',

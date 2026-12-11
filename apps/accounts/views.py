@@ -115,6 +115,31 @@ def issue_otp(request, phone):
     return SENT, f'کد تایید به شماره {mask_phone(phone)} پیامک شد.'
 
 
+def _on_customer_linked(loyalty_customer, user):
+    """
+    مشتری حضوری برای اولین بار وارد شد: تاریخچه‌ی خریدش به حساب او منتقل
+    می‌شود و اعتبارهای معتبرش در داشبورد اعلان می‌شوند.
+    """
+    from apps.customer_club.models import Purchase
+    from apps.purchase_credit.services import announce_existing_credits
+
+    Purchase.objects.filter(
+        purchase_credit_customer=loyalty_customer,
+        user__isnull=True,
+    ).update(user=user)
+
+    if (
+        (loyalty_customer.first_name or loyalty_customer.last_name)
+        and not user.first_name
+        and not user.last_name
+    ):
+        user.first_name = loyalty_customer.first_name
+        user.last_name = loyalty_customer.last_name
+        user.save(update_fields=['first_name', 'last_name'])
+
+    announce_existing_credits(loyalty_customer, user)
+
+
 # -------------------------------------------------------------------- ویوها
 class LoginView(View):
     template_name = 'accounts/login.html'
@@ -217,6 +242,7 @@ class VerifyOTPView(View):
                     if not already_linked:
                         loyalty_customer.user = user
                         loyalty_customer.save(update_fields=['user'])
+                        _on_customer_linked(loyalty_customer, user)
                     else:
                         logger.error(
                             'User %s is already linked to another LoyaltyCustomer.',
@@ -276,45 +302,54 @@ class DashboardView(View):
             return redirect('login')
 
         from apps.notifications.models import Notification
-        from apps.customer_club.models import Discount, Purchase
-        from django.utils import timezone
-        from datetime import timedelta
+        from apps.customer_club.models import Discount
+        from apps.purchase_credit.models import CustomerCredit
+
+        now = timezone.now()
 
         notifications = Notification.objects.filter(
             user=request.user, is_read=False
         ).order_by('-created_at')[:5]
 
-        # Check active discount
+        # تخفیف شخصی (مثلاً جایزه‌ی رتبه‌بندی ماهانه)
         active_discount = Discount.objects.filter(
             user=request.user,
             is_used=False,
-            expires_at__gt=timezone.now()
+            expires_at__gt=now
         ).first()
 
-        # Monthly purchase total — ریست بعد از استفاده از تخفیف
-        month_start = timezone.now().replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        # کیف «اعتبار خرید» مشتری
+        credits = list(
+            CustomerCredit.objects.filter(
+                customer__user=request.user,
+                is_active=True,
+                is_used=False,
+                expires_at__gt=now,
+            ).select_related('campaign').order_by('expires_at')
+        )
 
-        from apps.customer_club.models import Discount as LoyaltyDiscount
-        last_used = LoyaltyDiscount.objects.filter(
+        credit_history = list(
+            CustomerCredit.objects.filter(
+                customer__user=request.user,
+            ).exclude(
+                pk__in=[credit.pk for credit in credits]
+            ).order_by('-issued_at')[:3]
+        )
+
+        # جشن اعتبار تازه: آخرین اعلان خوانده‌نشده‌ی نوع «اعتبار»
+        credit_popup = Notification.objects.filter(
             user=request.user,
-            is_used=True,
-            used_at__gte=month_start
-        ).order_by('-used_at').first()
+            is_read=False,
+            notification_type='credit',
+        ).order_by('-created_at').first()
 
-        count_from = last_used.used_at if last_used else month_start
-
-        monthly_total = Purchase.objects.filter(
-            user=request.user,
-            purchase_date__gt=count_from
-        ).aggregate(total=models.Sum('amount'))['total'] or 0
-
-        threshold = getattr(settings, 'MONTHLY_PURCHASE_THRESHOLD', 1_000_000)
         context = {
             'notifications': notifications,
             'active_discount': active_discount,
-            'monthly_total': monthly_total,
-            'threshold': threshold,
-            'progress_percent': min(100, int(monthly_total * 100 / threshold)) if threshold else 0,
+            'credits': credits,
+            'credit_history': credit_history,
+            'credit_popup': credit_popup,
+            'credit_popup_credit': credits[0] if credit_popup and credits else None,
         }
         from apps.catalog.views import home_context
         context.update(home_context())
@@ -342,6 +377,3 @@ class ProfileView(View):
         messages.success(request, 'اطلاعات شما ذخیره شد.')
         return redirect('profile')
 
-
-# Import needed for aggregate
-from django.db import models

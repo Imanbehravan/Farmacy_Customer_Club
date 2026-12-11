@@ -109,8 +109,11 @@ class PurchaseFilter(df.FilterSet):
         if not v:
             return queryset
 
+        from django.db.models import Q
+
         return queryset.filter(
-            user__phone_number__contains=v
+            Q(user__phone_number__contains=v)
+            | Q(purchase_credit_customer__phone_number__contains=v)
         )
 
     def filter_sales_type(self, queryset, name, value):

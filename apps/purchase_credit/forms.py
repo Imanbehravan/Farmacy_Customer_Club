@@ -9,6 +9,33 @@ from .models import (
     PurchaseCreditTier,
 )
 
+_DIGITS = str.maketrans(
+    '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',
+    '01234567890123456789',
+)
+
+
+def _latin_digits(value):
+    """ارقام فارسی/عربی را به انگلیسی تبدیل می‌کند."""
+    return str(value or '').translate(_DIGITS).strip()
+
+
+def _normalize_phone(raw):
+    """09123456789 را از فرمت‌هایی مثل +98912… یا 912… می‌سازد."""
+    value = ''.join(
+        ch for ch in _latin_digits(raw).replace('+', '00')
+        if ch.isdigit()
+    )
+
+    if value.startswith('0098'):
+        value = '0' + value[4:]
+    elif value.startswith('98') and len(value) == 12:
+        value = '0' + value[2:]
+    elif value.startswith('9') and len(value) == 10:
+        value = '0' + value
+
+    return value
+
 
 class LoyaltyCustomerForm(forms.ModelForm):
     class Meta:
@@ -20,7 +47,7 @@ class LoyaltyCustomerForm(forms.ModelForm):
         )
 
     def clean_phone_number(self):
-        phone = self.cleaned_data['phone_number'].strip()
+        phone = _normalize_phone(self.cleaned_data['phone_number'])
 
         if not phone.isdigit() or len(phone) != 11 or not phone.startswith('09'):
             raise ValidationError(
@@ -164,11 +191,12 @@ class PurchaseCreditTierBaseFormSet(BaseInlineFormSet):
 class PurchaseCreditIssueForm(forms.Form):
     phone_number = forms.CharField(
         label='شماره موبایل مشتری',
-        max_length=11,
-        min_length=11,
+        max_length=20,
         widget=forms.TextInput(attrs={
             'placeholder': '09123456789',
             'dir': 'ltr',
+            'inputmode': 'numeric',
+            'autocomplete': 'off',
         }),
     )
 
@@ -193,16 +221,19 @@ class PurchaseCreditIssueForm(forms.Form):
         }),
     )
 
-    invoice_amount = forms.IntegerField(
+    invoice_amount = forms.CharField(
         label='مبلغ فاکتور (تومان)',
-        min_value=1,
-        widget=forms.NumberInput(attrs={
+        max_length=20,
+        widget=forms.TextInput(attrs={
             'placeholder': 'مثلاً 5000000',
+            'inputmode': 'numeric',
+            'dir': 'ltr',
+            'autocomplete': 'off',
         }),
     )
 
     def clean_phone_number(self):
-        phone = self.cleaned_data['phone_number'].strip()
+        phone = _normalize_phone(self.cleaned_data['phone_number'])
 
         if not phone.isdigit() or len(phone) != 11 or not phone.startswith('09'):
             raise ValidationError(
@@ -212,10 +243,24 @@ class PurchaseCreditIssueForm(forms.Form):
         return phone
 
     def clean_invoice_reference(self):
-        reference = self.cleaned_data['invoice_reference'].strip()
+        reference = _latin_digits(self.cleaned_data['invoice_reference'])
 
         if not reference:
             raise ValidationError('شماره فاکتور الزامی است.')
 
         return reference
+
+    def clean_invoice_amount(self):
+        raw = _latin_digits(self.cleaned_data['invoice_amount'])
+
+        # جداکننده‌های هزارگان (، , ٬ و فاصله) حذف می‌شوند
+        for sep in (',', '،', '٬', ' ', '\u200c'):
+            raw = raw.replace(sep, '')
+
+        if not raw.isdigit() or int(raw) < 1:
+            raise ValidationError(
+                'مبلغ فاکتور باید یک عدد صحیح و بیشتر از صفر باشد.'
+            )
+
+        return int(raw)
 

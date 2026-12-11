@@ -4,6 +4,39 @@
 {% block page_title %}خانه{% endblock %}
 
 {% block content %}
+{% if credit_popup %}
+<div class="cel" id="creditPop" role="dialog" aria-modal="true" aria-labelledby="celTitle" data-notif-id="{{ credit_popup.id }}">
+    <div class="cel-card">
+        <div class="cel-confetti" aria-hidden="true">{% for i in "123456789012345678" %}<i></i>{% endfor %}</div>
+        <button type="button" class="cel-x" data-pop-close aria-label="بستن"><i class="fas fa-xmark"></i></button>
+
+        <div class="cel-gift" aria-hidden="true">
+            <i class="fas fa-gift"></i>
+            <span class="cel-ring"></span>
+        </div>
+
+        <p class="cel-kicker">هدیه‌ی باشگاه مشتریان</p>
+        <h2 id="celTitle">{% if credit_popup_credit %}اعتبار خرید {{ credit_popup_credit.percentage }}٪ فعال شد{% else %}{{ credit_popup.title }}{% endif %}</h2>
+
+        {% if credit_popup_credit %}
+        <p class="cel-sub">برای خرید بعدی اقلام آرایشی-بهداشتی از داروخانه، تا <b>{{ credit_popup_credit.expires_at|jalali:"%Y/%m/%d" }}</b> فرصت دارید.</p>
+        <div class="cel-code">
+            <span>کد اعتبار</span>
+            <code dir="ltr">{{ credit_popup_credit.code }}</code>
+            <button type="button" class="vcr-copy" data-copy="{{ credit_popup_credit.code }}"><i class="far fa-copy"></i><span>کپی</span></button>
+        </div>
+        {% else %}
+        <p class="cel-sub">{{ credit_popup.message|linebreaksbr }}</p>
+        {% endif %}
+
+        <div class="cel-actions">
+            {% if credit_popup_credit %}<button type="button" class="btn btn-primary" data-pop-wallet>دیدن اعتبار من</button>{% endif %}
+            <button type="button" class="btn btn-secondary" data-pop-close>بعداً</button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <form class="home-search" action="{% url 'catalog_search' %}" method="get">
     <div class="searchbar">
         <i class="fas fa-magnifying-glass"></i>
@@ -68,17 +101,67 @@
 </div>
 {% endif %}
 
-<div class="progress-card">
-    <div class="progress-header">
-        <span><i class="fas fa-chart-line"></i> خرید ماهانه‌ی شما</span>
-        <span class="progress-amount">{{ monthly_total|floatformat:0 }} تومان</span>
+<section class="wallet" id="credits" aria-labelledby="walletTitle">
+    <div class="wallet-head">
+        <h3 id="walletTitle"><i class="fas fa-wallet"></i> اعتبار خرید شما</h3>
+        {% if credits %}<span class="wallet-count">{{ credits|length }} اعتبار فعال</span>{% endif %}
     </div>
-    <div class="progress-bar-wrap"><div class="progress-bar" data-percent="{{ progress_percent }}"></div></div>
-    <div class="progress-footer">
-        <span>هدف: ۱,۰۰۰,۰۰۰ تومان برای دریافت تخفیف ۱۰٪</span>
-        {% if monthly_total >= threshold %}<span class="badge-success">هدف حاصل شد! ✅</span>{% endif %}
+
+    {% if credits %}
+    <div class="wallet-list">
+        {% for credit in credits %}
+        <article class="vcr{% if credit.days_left <= 3 %} vcr-soon{% endif %}">
+            <div class="vcr-stub" aria-hidden="true">
+                <b>{{ credit.percentage }}<small>٪</small></b>
+                <span>تخفیف</span>
+            </div>
+            <div class="vcr-main">
+                <h4>اعتبار خرید {{ credit.percentage }}٪ <span class="sr-only">برای اقلام آرایشی-بهداشتی</span></h4>
+                <p class="vcr-for">برای اقلام آرایشی-بهداشتی · یک‌بار مصرف</p>
+
+                <div class="vcr-code">
+                    <code dir="ltr" data-credit-code>{{ credit.code }}</code>
+                    <button type="button" class="vcr-copy" data-copy="{{ credit.code }}" aria-label="کپی کد اعتبار">
+                        <i class="far fa-copy"></i><span>کپی</span>
+                    </button>
+                </div>
+
+                <div class="vcr-life">
+                    <div class="vcr-bar" role="presentation"><i style="width:{% widthratio credit.days_left credit.campaign.validity_days 100 %}%"></i></div>
+                    <div class="vcr-meta">
+                        <span><i class="far fa-calendar-check"></i> تا {{ credit.expires_at|jalali:"%Y/%m/%d" }}</span>
+                        <strong>{% if credit.days_left <= 1 %}امروز آخرین فرصت است{% else %}{{ credit.days_left }} روز مانده{% endif %}</strong>
+                    </div>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
     </div>
-</div>
+    <p class="wallet-hint"><i class="fas fa-circle-info"></i> هنگام خرید از داروخانه، کد را به صندوق‌دار بگویید تا روی اقلام آرایشی-بهداشتی اعمال شود.</p>
+    {% else %}
+    <div class="wallet-empty">
+        <div class="wallet-empty-ico"><i class="fas fa-ticket"></i></div>
+        <div>
+            <strong>هنوز اعتبار فعالی ندارید</strong>
+            <p>با خرید از داروخانه، بسته به مبلغ فاکتور اعتبار خرید برای خرید بعدی‌تان صادر می‌شود و همین‌جا و با پیامک به شما خبر می‌دهیم.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if credit_history %}
+    <details class="wallet-history">
+        <summary>سابقه‌ی اعتبارهای قبلی</summary>
+        <ul>
+            {% for old in credit_history %}
+            <li>
+                <span>{{ old.percentage }}٪ · {{ old.issued_at|jalali:"%Y/%m/%d" }}</span>
+                <em class="{% if old.is_used %}is-used{% else %}is-expired{% endif %}">{% if old.is_used %}استفاده شد{% else %}منقضی شد{% endif %}</em>
+            </li>
+            {% endfor %}
+        </ul>
+    </details>
+    {% endif %}
+</section>
 
 <div class="row-actions" style="margin-top:.8rem">
     <button type="button" class="btn btn-dark" style="flex:1;min-width:200px" onclick="openPrescriptionModal()">ثبت نسخه <i class="fas fa-arrow-left"></i></button>
@@ -90,8 +173,8 @@
     <h3><i class="fas fa-bell"></i> اعلان‌های اخیر</h3>
     <div class="notif-list">
         {% for notif in notifications %}
-        <div class="notif-row unread">
-            <div class="notif-icon-wrap"><i class="fas fa-bell"></i></div>
+        <div class="notif-row unread{% if notif.notification_type == 'credit' %} is-credit{% endif %}">
+            <div class="notif-icon-wrap"><i class="fas {% if notif.notification_type == 'credit' %}fa-gift{% else %}fa-bell{% endif %}"></i></div>
             <div class="notif-body">
                 <strong>{{ notif.title }}</strong>
                 <p>{{ notif.message }}</p>
@@ -107,9 +190,57 @@
 
 {% block extra_js %}
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    var bar = document.querySelector('.progress-bar');
-    if (bar) requestAnimationFrame(function () { bar.style.width = (bar.dataset.percent || 0) + '%'; });
-});
+(function () {
+    function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+        return new Promise(function (resolve, reject) {
+            var ta = document.createElement('textarea');
+            ta.value = text; ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:fixed;top:-100px;opacity:0';
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy') ? resolve() : reject(); } catch (e) { reject(e); }
+            document.body.removeChild(ta);
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-copy]');
+        if (!btn) return;
+        var label = btn.querySelector('span');
+        copyText(btn.dataset.copy).then(function () {
+            btn.classList.add('done');
+            if (label) label.textContent = 'کپی شد';
+            setTimeout(function () { btn.classList.remove('done'); if (label) label.textContent = 'کپی'; }, 1800);
+        }).catch(function () { if (label) label.textContent = 'ناموفق'; });
+    });
+
+    // ───── جشن اعتبار تازه ─────
+    var pop = document.getElementById('creditPop');
+    if (!pop) return;
+
+    var lastFocus = document.activeElement;
+    var closeBtn = pop.querySelector('[data-pop-close]');
+
+    function closePop() {
+        pop.classList.add('leaving');
+        document.removeEventListener('keydown', onKey);
+        document.body.classList.remove('no-scroll');
+        var id = pop.dataset.notifId;
+        if (id && window.markRead) window.markRead(id);
+        setTimeout(function () { pop.remove(); if (lastFocus && lastFocus.focus) lastFocus.focus(); }, 320);
+    }
+    function onKey(e) { if (e.key === 'Escape') closePop(); }
+
+    document.body.classList.add('no-scroll');
+    document.addEventListener('keydown', onKey);
+    pop.addEventListener('click', function (e) { if (e.target === pop) closePop(); });
+    pop.querySelectorAll('[data-pop-close]').forEach(function (b) { b.addEventListener('click', closePop); });
+    pop.querySelector('[data-pop-wallet]') && pop.querySelector('[data-pop-wallet]').addEventListener('click', function () {
+        closePop();
+        var w = document.getElementById('credits');
+        if (w) setTimeout(function () { w.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 340);
+    });
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+})();
 </script>
 {% endblock %}

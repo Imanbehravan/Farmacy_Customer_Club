@@ -10,7 +10,11 @@ from django.db import transaction, IntegrityError
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404
 
+import logging
+
 import jdatetime
+
+from apps.purchase_credit.services import issue_credit_for_purchase
 
 from .models import (
     Purchase,
@@ -21,8 +25,65 @@ from .models import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 def is_admin(user):
     return user.is_authenticated and user.is_staff
+
+
+def parse_items(names, quantities, prices, category, label):
+    """
+    اقلام ارسالی از فرم را اعتبارسنجی می‌کند.
+    ردیف کاملاً خالی نادیده گرفته می‌شود.
+    خروجی: (فهرست اقلام، مجموع مبلغ)
+    """
+    if not (len(names) == len(quantities) == len(prices)):
+        raise ValueError(f'اطلاعات اقلام {label} ناقص است.')
+
+    parsed = []
+    section_total = 0
+
+    for name, quantity, price in zip(names, quantities, prices):
+        name = name.strip()
+        quantity = quantity.strip()
+        price = price.strip()
+
+        if not name and not price:
+            continue
+
+        if not name or not quantity or not price:
+            raise ValueError(
+                f'نام، تعداد و قیمت واحد تمام اقلام {label} را وارد کنید.'
+            )
+
+        try:
+            quantity = int(quantity)
+            price = int(price)
+        except (TypeError, ValueError):
+            raise ValueError(
+                f'تعداد و قیمت اقلام {label} باید عدد صحیح باشند.'
+            )
+
+        if quantity <= 0 or price < 0:
+            raise ValueError(
+                f'تعداد اقلام {label} باید بیشتر از صفر '
+                'و قیمت واحد نباید منفی باشد.'
+            )
+
+        total = quantity * price
+
+        parsed.append({
+            'category': category,
+            'name': name[:200],
+            'quantity': quantity,
+            'unit_price': price,
+            'total_price': total,
+        })
+
+        section_total += total
+
+    return parsed, section_total
 
 
 def to_jalali(value):
@@ -74,14 +135,13 @@ class UserDiscountInfoView(View):
         purchase_credits = []
 
         if customer:
+            # اعتبار صادرشده تا انقضای خودش معتبر است، حتی اگر کمپین تمام شده یا
+            # غیرفعال شده باشد؛ فقط صدور اعتبار جدید به وضعیت کمپین بستگی دارد.
             credits = CustomerCredit.objects.filter(
                 customer=customer,
                 is_active=True,
                 is_used=False,
                 expires_at__gt=now,
-                campaign__is_active=True,
-                campaign__start_at__lte=now,
-                campaign__end_at__gte=now,
             ).select_related(
                 'campaign'
             ).order_by('expires_at')
@@ -242,7 +302,6 @@ class UserDiscountInfoView(View):
             'campaigns': campaigns,
             'purchase_credits': purchase_credits,
             'monthly_total': monthly_total,
-            'threshold': 1_000_000,
             'recent_purchases': recent,
             'ready_prescriptions': ready_prescriptions,
         })
@@ -303,11 +362,14 @@ class AdminPurchasesView(View):
             'purchase_credit_id', ''
         ).strip()
 
-        item_names = request.POST.getlist('item_name[]')
-        item_quantities = request.POST.getlist('item_quantity[]')
-        item_prices = request.POST.getlist('item_price[]')
+        new_first_name = request.POST.get('new_first_name', '').strip()[:100]
+        new_last_name = request.POST.get('new_last_name', '').strip()[:100]
 
-        if not phone or len(phone) != 11 or not phone.startswith('09'):
+        if (
+            len(phone) != 11
+            or not phone.isdigit()
+            or not phone.startswith('09')
+        ):
             messages.error(request, 'شماره موبایل معتبر نیست.')
             return redirect('admin_purchases')
 
@@ -317,15 +379,21 @@ class AdminPurchasesView(View):
         ).first()
 
         customer = LoyaltyCustomer.objects.filter(
-            phone_number=phone,
-            is_active=True
+            phone_number=phone
         ).first()
 
-        if not user and not customer:
-            messages.error(request, 'مشتری پیدا نشد.')
+        if customer and not customer.is_active:
+            messages.error(
+                request,
+                'این مشتری در باشگاه غیرفعال شده است.'
+            )
             return redirect('admin_purchases')
 
-        # مشتری حضوری نباید نسخه ثبت کند.
+        # مشتری کاملاً جدید: همراه با ثبت فاکتور به‌عنوان مشتری حضوری
+        # ذخیره می‌شود (پایین‌تر و داخل همان تراکنش).
+        is_new_customer = not user and not customer
+
+        # مشتری حضوری حساب کاربری ندارد و نسخه آنلاین هم ندارد.
         if not user and prescription_id:
             messages.error(
                 request,
@@ -333,53 +401,38 @@ class AdminPurchasesView(View):
             )
             return redirect('admin_purchases')
 
-        # محاسبه اقلام آرایشی از اطلاعات ارسالی
-        if not (
-            len(item_names)
-            == len(item_quantities)
-            == len(item_prices)
-        ):
-            messages.error(request, 'اطلاعات اقلام فاکتور ناقص است.')
+        # اقلام آرایشی و دارویی (دارویی: فقط وقتی نسخه‌ای انتخاب نشده)
+        try:
+            items, cosmetic_amount = parse_items(
+                request.POST.getlist('item_name[]'),
+                request.POST.getlist('item_quantity[]'),
+                request.POST.getlist('item_price[]'),
+                'cosmetic',
+                'آرایشی',
+            )
+
+            medicine_items, manual_medicine_amount = parse_items(
+                request.POST.getlist('medicine_item_name[]'),
+                request.POST.getlist('medicine_item_quantity[]'),
+                request.POST.getlist('medicine_item_price[]'),
+                'medicine',
+                'دارویی',
+            )
+        except ValueError as error:
+            messages.error(request, str(error))
             return redirect('admin_purchases')
 
-        items = []
-        cosmetic_amount = 0
-
-        try:
-            for name, quantity, price in zip(
-                item_names,
-                item_quantities,
-                item_prices
-            ):
-                name = name.strip()
-
-                if not name:
-                    raise ValueError('نام کالا وارد نشده است.')
-
-                quantity = int(quantity)
-                price = int(price)
-
-                if quantity <= 0 or price < 0:
-                    raise ValueError('تعداد یا قیمت کالا نامعتبر است.')
-
-                total = quantity * price
-
-                items.append({
-                    'name': name,
-                    'quantity': quantity,
-                    'unit_price': price,
-                    'total_price': total,
-                })
-
-                cosmetic_amount += total
-
-        except (ValueError, TypeError):
-            messages.error(request, 'اطلاعات اقلام فاکتور معتبر نیست.')
+        if prescription_id and medicine_items:
+            messages.error(
+                request,
+                'برای یک فاکتور یا نسخه انتخاب کنید یا اقلام دارویی را '
+                'دستی وارد کنید؛ هر دو هم‌زمان ممکن نیست.'
+            )
             return redirect('admin_purchases')
 
         # دریافت نسخه
         prescription = None
-        medicine_amount = 0
+        medicine_amount = manual_medicine_amount
 
         if prescription_id:
             try:
@@ -406,7 +459,8 @@ class AdminPurchasesView(View):
         if medicine_amount <= 0 and cosmetic_amount <= 0:
             messages.error(
                 request,
-                'برای ثبت فاکتور باید نسخه یا حداقل یک کالای آرایشی داشته باشید.'
+                'برای ثبت فاکتور باید نسخه، یک قلم دارویی '
+                'یا حداقل یک کالای آرایشی داشته باشید.'
             )
             return redirect('admin_purchases')
 
@@ -436,6 +490,14 @@ class AdminPurchasesView(View):
                         raise ValueError(
                             'برای این نسخه قبلاً فاکتور ثبت شده است.'
                         )
+
+                # ثبت مشتری حضوری جدید همراه با اولین فاکتور
+                if is_new_customer:
+                    customer = LoyaltyCustomer.objects.create(
+                        phone_number=phone,
+                        first_name=new_first_name,
+                        last_name=new_last_name,
+                    )
 
                 # تخفیف فقط روی اقلام آرایشی
                 if cosmetic_amount > 0:
@@ -489,9 +551,6 @@ class AdminPurchasesView(View):
                             is_active=True,
                             is_used=False,
                             expires_at__gt=now,
-                            campaign__is_active=True,
-                            campaign__start_at__lte=now,
-                            campaign__end_at__gte=now,
                         )
 
                         discount_percentage = credit_object.percentage
@@ -531,12 +590,13 @@ class AdminPurchasesView(View):
                 PurchaseItem.objects.bulk_create([
                     PurchaseItem(
                         purchase=purchase,
+                        category=item['category'],
                         name=item['name'],
                         quantity=item['quantity'],
                         unit_price=item['unit_price'],
                         total_price=item['total_price'],
                     )
-                    for item in items
+                    for item in medicine_items + items
                 ])
 
                 # مصرف تخفیف وفاداری
@@ -554,7 +614,7 @@ class AdminPurchasesView(View):
                         campaign=campaign_object
                     )
 
-                # مصرف اعتبار خرید مشتری حضوری
+                # مصرف اعتبار خرید
                 if credit_object:
                     credit_object.is_used = True
                     credit_object.used_at = now
@@ -562,10 +622,33 @@ class AdminPurchasesView(View):
                         update_fields=['is_used', 'used_at']
                     )
 
-            messages.success(
-                request,
+                # اعتبار جدید بر اساس مبلغ همین فاکتور (جایگزین قانون
+                # قدیمی «خرید یک میلیون ← ۱۰٪»). شکست در این مرحله نباید
+                # ثبت فاکتور را خراب کند.
+                new_credit = None
+
+                try:
+                    with transaction.atomic():
+                        new_credit = issue_credit_for_purchase(purchase)
+                except Exception:
+                    logger.exception(
+                        'صدور اعتبار برای فاکتور %s ناموفق بود', purchase.pk
+                    )
+
+            success_message = (
                 f'فاکتور با موفقیت ثبت شد. مبلغ نهایی: {final_amount:,} تومان'
             )
+
+            if is_new_customer:
+                success_message += ' | مشتری جدید در باشگاه ثبت شد.'
+
+            if new_credit:
+                success_message += (
+                    f' | اعتبار خرید {new_credit.percentage}٪ برای مشتری '
+                    f'صادر شد (کد {new_credit.code}) و پیامک ارسال می‌شود.'
+                )
+
+            messages.success(request, success_message)
 
         except (
             Discount.DoesNotExist,

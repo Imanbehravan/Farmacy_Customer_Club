@@ -155,6 +155,7 @@ def _unread_count(user_id):
 NOTIFICATION_URLS = {
     'prescription': 'my_prescriptions',
     'discount': 'notifications_page',
+    'credit': 'dashboard',
     'broadcast': 'notifications_page',
     'general': 'notifications_page',
 }

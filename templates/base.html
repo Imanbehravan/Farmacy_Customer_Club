@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
     {% include 'partials/pwa_head.html' %}
-    <title>{% block title %}باشگاه مشتریان داروخانه{% endblock %}</title>
+    <title>{% block title %}{{ PHARMACY_NAME }}{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'vendor/fontawesome/css/all.min.css' %}?v={{ PWA_VERSION }}">
     <link rel="stylesheet" href="{% static 'css/main.css' %}?v={{ PWA_VERSION }}">
     {% block extra_css %}{% endblock %}

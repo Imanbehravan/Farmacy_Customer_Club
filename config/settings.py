@@ -124,8 +124,8 @@ LOGIN_REDIRECT_URL = '/dashboard/'
 LOGOUT_REDIRECT_URL = '/'
 
 # Customer Club Settings
-MONTHLY_PURCHASE_THRESHOLD = 1_000_000  # 1 million Toman
-DISCOUNT_PERCENTAGE = 10
+# پاداش باشگاه مشتریان فقط با «اعتبار خرید» (apps.purchase_credit) داده می‌شود؛
+# قانون قدیمی «خرید یک میلیون ← ۱۰٪ تخفیف» حذف شده است.
 DISCOUNT_CATEGORY = 'cosmetic'
 
 # Jazzmin Admin Config
@@ -142,6 +142,8 @@ JAZZMIN_SETTINGS = {
         "prescriptions.Prescription": "fas fa-file-prescription",
         "customer_club.Purchase": "fas fa-shopping-cart",
         "customer_club.Discount": "fas fa-percent",
+        "purchase_credit.CustomerCredit": "fas fa-wallet",
+        "purchase_credit.PurchaseCreditCampaign": "fas fa-gift",
         "notifications.Notification": "fas fa-bell",
         "chat.ChatRoom": "fas fa-comments",
     },
@@ -155,7 +157,12 @@ JAZZMIN_SETTINGS = {
 KAVENEGAR_API_KEY = config('KAVENEGAR_API_KEY', default='').strip()
 KAVENEGAR_TEMPLATE = config('KAVENEGAR_TEMPLATE', default='verify').strip()
 KAVENEGAR_SENDER = config('KAVENEGAR_SENDER', default='').strip()   # فقط برای پیامک ساده (بدون قالب)
+# قالب پیامک «اعتبار خرید» (Verify Lookup با token, token2, token3). اگر خالی باشد
+# و KAVENEGAR_SENDER تنظیم شده باشد، پیامک ساده فرستاده می‌شود.
+KAVENEGAR_CREDIT_TEMPLATE = config('KAVENEGAR_CREDIT_TEMPLATE', default='').strip()
 SMS_TIMEOUT = 10  # ثانیه
+# ارسال پیامک اعتبار در پس‌زمینه تا صندوق‌دار منتظر کاوه‌نگار نماند
+SMS_ASYNC = config('SMS_ASYNC', default=True, cast=bool)
 
 # نمایش کد روی صفحه فقط حالت موقت تا وقتی کلید کاوه‌نگار ثبت نشده.
 # به‌محض ثبت KAVENEGAR_API_KEY خودکار خاموش می‌شود. روی سرور اصلی بهتر است
@@ -173,6 +180,7 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
     'loggers': {
         'apps.accounts': {'handlers': ['console'], 'level': 'INFO'},
+        'apps.purchase_credit': {'handlers': ['console'], 'level': 'INFO'},
     },
 }
 # پشت nginx با HTTPS / دامنه
@@ -186,7 +194,7 @@ if config('USE_X_FORWARDED_PROTO', default=False, cast=bool):
 # ------------------------------------------------------------------
 # PWA و اعلان‌های Push
 # ------------------------------------------------------------------
-SITE_NAME = config('SITE_NAME', default='باشگاه مشتریان داروخانه')
+SITE_NAME = config('SITE_NAME', default='داروخانه دکتر شمشیرگران')
 SITE_URL = config('SITE_URL', default='http://localhost')
 PHARMACY_NAME = config('PHARMACY_NAME', default='داروخانه دکتر شمشیرگران')
 PHARMACY_ADDRESS = config(
@@ -194,10 +202,10 @@ PHARMACY_ADDRESS = config(
     default='بیرجند، خیابان نواب صفوی، بلوار شهید آیت‌الله مدرس، پلاک ۱۹۹، طبقه همکف',
 )
 PHARMACY_ADDRESS_SHORT = config('PHARMACY_ADDRESS_SHORT', default='بیرجند، بلوار شهید آیت‌الله مدرس، پلاک ۱۹۹')
-PWA_SHORT_NAME = config('PWA_SHORT_NAME', default='باشگاه مشتریان')
+PWA_SHORT_NAME = config('PWA_SHORT_NAME', default='داروخانه دکتر شمشیرگران')
 PWA_THEME_COLOR = '#4e7034'        # سبز ماچا
 PWA_BACKGROUND_COLOR = '#f4f8ec'
-PWA_VERSION = config('PWA_VERSION', default='1')   # با عوض شدنش کش اپ روی گوشی‌ها نو می‌شود
+PWA_VERSION = config('PWA_VERSION', default='2')   # با عوض شدنش کش اپ روی گوشی‌ها نو می‌شود
 
 # کلیدها را با  python manage.py generate_vapid_keys  بسازید و در .env بگذارید
 VAPID_PUBLIC_KEY = config('VAPID_PUBLIC_KEY', default='').strip()

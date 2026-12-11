@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
     {% include 'partials/pwa_head.html' %}
-    <title>آفلاین | باشگاه مشتریان</title>
+    <title>آفلاین | {{ PHARMACY_NAME }}</title>
     <style>
         @font-face { font-family: 'Vazirmatn'; src: url('/static/fonts/Vazirmatn-Variable.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
         * { box-sizing: border-box; margin: 0; }
@@ -18,7 +18,7 @@
     <div class="card">
         <img src="{% static 'img/logo.png' %}" alt="logo">
         <h1>اتصال به اینترنت برقرار نیست</h1>
-        <p>برای استفاده از باشگاه مشتریان به اینترنت نیاز است. اتصال خود را بررسی کنید و دوباره تلاش کنید.</p>
+        <p>برای استفاده از {{ PHARMACY_NAME }} به اینترنت نیاز است. اتصال خود را بررسی کنید و دوباره تلاش کنید.</p>
         <button onclick="location.reload()">تلاش دوباره</button>
     </div>
     <script>window.addEventListener('online', function () { location.reload(); });</script>
