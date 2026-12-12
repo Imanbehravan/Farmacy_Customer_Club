@@ -40,6 +40,8 @@ def jalali_date(value):
 def pick_tier(invoice_amount, now=None, campaign_id=None):
     """
     بازه‌ی تخفیف مناسب مبلغ فاکتور را از بین کمپین‌های در حال اجرا پیدا می‌کند.
+    هر بازه به‌صورت [شروع، سقف) است: «۱ تا ۲ میلیون» شامل ۱ میلیون و کمتر از
+    ۲ میلیون می‌شود.
     اگر چند کمپین هم‌زمان فعال باشند، بازه‌ی با بیشترین درصد انتخاب می‌شود
     (به‌جای اینکه صندوق‌دار با خطا روبه‌رو شود).
     """
@@ -62,7 +64,7 @@ def pick_tier(invoice_amount, now=None, campaign_id=None):
         )
         .filter(
             Q(max_amount__isnull=True)
-            | Q(max_amount__gte=invoice_amount)
+            | Q(max_amount__gt=invoice_amount)
         )
         .select_related('campaign')
         .order_by('-percentage', '-campaign__created_at')
@@ -225,10 +227,9 @@ def issue_purchase_credit(
     campaign_id=None,
 ):
     """
-    ثبت مشتری جدید حضوری و صدور اعتبار اولیه.
-    برای مشتری حساب کاربری ساخته نمی‌شود.
-    هر شماره موبایل فقط یک بار امکان دریافت اعتبار اولیه دارد.
-    بعد از صدور، پیامک خودکار برای مشتری ارسال می‌شود.
+    صدور دستی اعتبار برای هر مشتری (جدید، حضوری قبلی یا ثبت‌نام‌شده) بر اساس
+    مبلغ یک فاکتور. محدودیت «فقط بار اول» وجود ندارد؛ فقط هر شماره‌ی فاکتور
+    یک‌بار اعتبار می‌گیرد. بعد از صدور، پیامک و اعلان خودکار ارسال می‌شود.
     """
 
     User = get_user_model()
@@ -261,19 +262,12 @@ def issue_purchase_credit(
     try:
         with transaction.atomic():
 
-            # جلوگیری از صدور مجدد برای شماره فاکتور
+            # جلوگیری از صدور مجدد برای یک شماره فاکتور
             if CustomerCredit.objects.filter(
                 invoice_reference=invoice_reference
             ).exists():
                 raise ValidationError(
                     'برای این شماره فاکتور قبلاً اعتبار صادر شده است.'
-                )
-
-            # مشتری دارای حساب کاربری نباید اعتبار اولیه حضوری بگیرد
-            if User.objects.filter(phone_number=phone_number).exists():
-                raise ValidationError(
-                    'این شماره موبایل متعلق به مشتری ثبت‌نام‌شده است '
-                    'و امکان صدور اعتبار اولیه حضوری ندارد.'
                 )
 
             # بازه‌ی تخفیف را قبل از ساخت مشتری پیدا می‌کنیم تا در صورت
@@ -285,20 +279,31 @@ def issue_purchase_credit(
                     'هیچ کمپین و بازه تخفیف فعالی برای این مبلغ پیدا نشد.'
                 )
 
-            # جلوگیری از ثبت مجدد مشتری حضوری
-            customer, created = LoyaltyCustomer.objects.get_or_create(
-                phone_number=phone_number,
-                defaults={
-                    'first_name': first_name,
-                    'last_name': last_name,
-                }
-            )
+            user = User.objects.filter(phone_number=phone_number).first()
 
-            if not created:
-                raise ValidationError(
-                    'این مشتری قبلاً در سیستم ثبت شده است '
-                    'و امکان صدور اعتبار اولیه مجدد ندارد.'
+            if user:
+                customer = get_or_create_customer_for_user(user)
+            else:
+                customer, created = LoyaltyCustomer.objects.get_or_create(
+                    phone_number=phone_number,
+                    defaults={
+                        'first_name': first_name,
+                        'last_name': last_name,
+                    }
                 )
+
+                if (
+                    not created
+                    and not customer.first_name
+                    and not customer.last_name
+                    and (first_name or last_name)
+                ):
+                    customer.first_name = first_name
+                    customer.last_name = last_name
+                    customer.save(update_fields=['first_name', 'last_name'])
+
+            if not customer.is_active:
+                raise ValidationError('این مشتری در باشگاه غیرفعال شده است.')
 
             credit = _create_credit(
                 customer, tier, invoice_amount, invoice_reference, now
@@ -314,13 +319,6 @@ def issue_purchase_credit(
         ).exists():
             raise ValidationError(
                 'برای این شماره فاکتور قبلاً اعتبار صادر شده است.'
-            )
-
-        if LoyaltyCustomer.objects.filter(
-            phone_number=phone_number
-        ).exists():
-            raise ValidationError(
-                'این مشتری قبلاً در سیستم ثبت شده است.'
             )
 
         raise ValidationError(
@@ -362,8 +360,8 @@ def issue_credit_for_purchase(purchase):
     بیفتد، یک اعتبار خرید برای مشتری صادر و به او اطلاع داده می‌شود.
 
     قوانین:
-      * مشتری هم‌زمان بیش از یک اعتبار معتبر و مصرف‌نشده نمی‌گیرد
-        (مثل قانون قبلی که تا مصرف پاداش، پاداش جدید نمی‌داد).
+      * به‌طور پیش‌فرض مشتری هم‌زمان بیش از یک اعتبار معتبر و مصرف‌نشده
+        نمی‌گیرد؛ ادمین در تنظیمات کمپین می‌تواند این را تغییر دهد.
       * برای هر فاکتور فقط یک‌بار صادر می‌شود.
       * خروجی: CustomerCredit یا None.
     """
@@ -389,17 +387,21 @@ def issue_credit_for_purchase(purchase):
 
     now = timezone.now()
 
-    if CustomerCredit.objects.filter(
-        customer=customer,
-        is_active=True,
-        is_used=False,
-        expires_at__gt=now,
-    ).exists():
-        return None
-
     tier = pick_tier(amount, now)
 
     if tier is None:
+        return None
+
+    # طبق تنظیم کمپین، تا وقتی مشتری اعتبار استفاده‌نشده دارد اعتبار تازه
+    # صادر نمی‌شود (مگر ادمین اجازه‌ی چند اعتبار هم‌زمان را فعال کرده باشد).
+    if not tier.campaign.allow_multiple_active_credits and (
+        CustomerCredit.objects.filter(
+            customer=customer,
+            is_active=True,
+            is_used=False,
+            expires_at__gt=now,
+        ).exists()
+    ):
         return None
 
     credit = _create_credit(customer, tier, amount, reference, now)

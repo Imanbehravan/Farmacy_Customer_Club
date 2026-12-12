@@ -88,6 +88,11 @@ class PurchaseCreditCampaign(models.Model):
         verbose_name='مدت اعتبار کد (روز)'
     )
 
+    allow_multiple_active_credits = models.BooleanField(
+        default=False,
+        verbose_name='صدور اعتبار جدید حتی اگر مشتری اعتبار استفاده‌نشده دارد'
+    )
+
     is_active = models.BooleanField(
         default=True,
         verbose_name='فعال'
@@ -139,7 +144,7 @@ class PurchaseCreditTier(models.Model):
         null=True,
         blank=True,
         validators=[MinValueValidator(1)],
-        verbose_name='حداکثر مبلغ فاکتور'
+        verbose_name='تا مبلغ فاکتور (کمتر از)'
     )
 
     percentage = models.PositiveSmallIntegerField(
@@ -163,7 +168,7 @@ class PurchaseCreditTier(models.Model):
 
     def __str__(self):
         return (
-            f'{self.min_amount} - {self.max_amount or "بدون سقف"} '
+            f'از {self.min_amount} تا {self.max_amount or "بدون سقف"} '
             f'| {self.percentage}%'
         )
 
@@ -172,10 +177,10 @@ class PurchaseCreditTier(models.Model):
 
         if (
             self.max_amount is not None
-            and self.max_amount < self.min_amount
+            and self.max_amount <= self.min_amount
         ):
             raise ValidationError(
-                'حداکثر مبلغ نمی‌تواند کمتر از حداقل مبلغ باشد.'
+                'سقف بازه باید بیشتر از شروع بازه باشد.'
             )
 
 

@@ -6,6 +6,7 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.forms import inlineformset_factory
 
 from .forms import (
@@ -47,15 +48,33 @@ class PurchaseCreditIssueView(View):
 
     template_name = 'purchase_credit/issue.html'
 
-    def get_context(self, issue_form=None, campaign_form=None, tier_formset=None):
+    def get_editing_campaign(self, request):
+        """کمپینی که ادمین در حال ویرایش آن است (?edit=<id>) یا None."""
+        raw = request.POST.get('campaign_id') or request.GET.get('edit')
+
+        if not raw:
+            return None
+
+        return PurchaseCreditCampaign.objects.filter(pk=raw).first()
+
+    def get_context(
+        self,
+        issue_form=None,
+        campaign_form=None,
+        tier_formset=None,
+        editing=None,
+    ):
         if issue_form is None:
             issue_form = PurchaseCreditIssueForm()
 
         if campaign_form is None:
-            campaign_form = PurchaseCreditCampaignForm()
+            campaign_form = PurchaseCreditCampaignForm(instance=editing)
 
         if tier_formset is None:
-            tier_formset = PurchaseCreditTierFormSet(prefix='tiers')
+            tier_formset = PurchaseCreditTierFormSet(
+                instance=editing,
+                prefix='tiers'
+            )
 
         recent_credits = (
             CustomerCredit.objects
@@ -75,6 +94,7 @@ class PurchaseCreditIssueView(View):
             'tier_formset': tier_formset,
             'campaigns': campaigns,
             'recent_credits': recent_credits,
+            'editing': editing,
             'now': timezone.now(),
         }
 
@@ -82,27 +102,32 @@ class PurchaseCreditIssueView(View):
         return render(
             request,
             self.template_name,
-            self.get_context()
+            self.get_context(editing=self.get_editing_campaign(request))
         )
 
     def post(self, request):
         action = request.POST.get('action')
 
-        if action == 'create_campaign':
-            return self.create_campaign(request)
+        if action in ('create_campaign', 'save_campaign'):
+            return self.save_campaign(request)
 
         if action == 'toggle_campaign':
             return self.toggle_campaign(request)
 
         return self.issue_credit(request)
 
-    def create_campaign(self, request):
-        campaign_form = PurchaseCreditCampaignForm(request.POST)
+    def save_campaign(self, request):
+        """ساخت کمپین جدید یا ذخیره‌ی ویرایش کمپین موجود (با campaign_id)."""
+        editing = self.get_editing_campaign(request)
 
-        campaign = PurchaseCreditCampaign()
+        campaign_form = PurchaseCreditCampaignForm(
+            request.POST,
+            instance=editing
+        )
+
         tier_formset = PurchaseCreditTierFormSet(
             request.POST,
-            instance=campaign,
+            instance=editing or PurchaseCreditCampaign(),
             prefix='tiers'
         )
 
@@ -110,7 +135,10 @@ class PurchaseCreditIssueView(View):
             try:
                 with transaction.atomic():
                     campaign = campaign_form.save(commit=False)
-                    campaign.created_by = request.user
+
+                    if editing is None:
+                        campaign.created_by = request.user
+
                     campaign.save()
 
                     tier_formset.instance = campaign
@@ -118,10 +146,19 @@ class PurchaseCreditIssueView(View):
 
                 messages.success(
                     request,
+                    'تغییرات کمپین ذخیره شد.'
+                    if editing else
                     'کمپین تخفیف و بازه‌های قیمتی با موفقیت ثبت شدند.'
                 )
                 return redirect('purchase_credit:issue')
 
+            except ProtectedError:
+                messages.error(
+                    request,
+                    'برای یکی از بازه‌های حذف‌شده قبلاً اعتبار صادر شده و '
+                    'حذف آن ممکن نیست. به‌جای حذف، درصد یا محدوده‌اش را '
+                    'ویرایش کنید.'
+                )
             except Exception:
                 messages.error(
                     request,
@@ -134,6 +171,7 @@ class PurchaseCreditIssueView(View):
             self.get_context(
                 campaign_form=campaign_form,
                 tier_formset=tier_formset,
+                editing=editing,
             )
         )
 

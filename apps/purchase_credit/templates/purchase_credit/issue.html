@@ -1,8 +1,8 @@
 
 {% extends "admin_panel/base.html" %}
 
-{% block title %}اعتبار خرید حضوری{% endblock %}
-{% block page_title %}مدیریت اعتبار خرید حضوری{% endblock %}
+{% block title %}اعتبار خرید{% endblock %}
+{% block page_title %}مدیریت اعتبار خرید{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -33,6 +33,18 @@
 }
 
 .credit-field,
+.credit-help {
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.9;
+    margin: -4px 0 14px;
+}
+
+.field-help {
+    font-size: 11px;
+    color: #64748b;
+}
+
 .tier-field {
     display: flex;
     flex-direction: column;
@@ -325,7 +337,8 @@
 
     <!-- صدور اعتبار؛ بخش اصلی صفحه -->
     <div class="credit-card">
-        <h3>صدور اعتبار برای مشتری حضوری</h3>
+        <h3>صدور دستی اعتبار برای یک فاکتور</h3>
+        <p class="credit-help">برای هر مشتری (جدید یا قبلی) و هر شماره فاکتور یک‌بار؛ درصد از روی مبلغ فاکتور و کمپین در حال اجرا تعیین می‌شود. اعتبارهای خودکار از ثبت فاکتور در «ثبت خرید» صادر می‌شوند.</p>
 
         <form method="post">
             {% csrf_token %}
@@ -356,20 +369,27 @@
     </div>
 
     <!-- ساخت کمپین؛ بخش فشرده -->
-    <div class="credit-card campaign-card">
-        <h3>ساخت کمپین تخفیف</h3>
+    <div class="credit-card campaign-card" id="campaign-form">
+        <h3>{% if editing %}ویرایش کمپین «{{ editing.name }}»{% else %}ساخت کمپین تخفیف{% endif %}</h3>
+        <p class="credit-help">
+            بازه‌ی زمانی کمپین، مدت اعتبار هر اعتبار صادرشده و بازه‌های مبلغ و درصد را اینجا تعیین کنید.
+            هر بازه شامل «از مبلغ» و کمتر از «تا مبلغ» است؛ پس «۱ تا ۲ میلیون» و «۲ تا ۳ میلیون» با هم تداخل ندارند.
+            خالی گذاشتن «تا مبلغ» یعنی بدون سقف.
+        </p>
 
-        <form method="post">
+        <form method="post" action="{% url 'purchase_credit:issue' %}{% if editing %}?edit={{ editing.id }}{% endif %}#campaign-form">
             {% csrf_token %}
-            <input type="hidden" name="action" value="create_campaign">
+            <input type="hidden" name="action" value="save_campaign">
+            {% if editing %}<input type="hidden" name="campaign_id" value="{{ editing.id }}">{% endif %}
 
             <div class="credit-form-grid">
                 {% for field in campaign_form %}
                 <div class="credit-field
                     {% if field.name == 'description' %}description-field{% endif %}
-                    {% if field.name == 'is_active' %}checkbox-field{% endif %}">
+                    {% if field.name == 'is_active' or field.name == 'allow_multiple_active_credits' %}checkbox-field{% endif %}">
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                     {{ field }}
+                    {% if field.help_text %}<span class="field-help">{{ field.help_text }}</span>{% endif %}
 
                     {% for error in field.errors %}
                     <span class="credit-errors">{{ error }}</span>
@@ -403,7 +423,7 @@
                     {% endfor %}
 
                     <div class="tier-field">
-                        <label>حداقل مبلغ (تومان)</label>
+                        <label>از مبلغ (تومان، شامل)</label>
                         {{ tier_form.min_amount }}
                         {% for error in tier_form.min_amount.errors %}
                         <span class="credit-errors">{{ error }}</span>
@@ -411,7 +431,7 @@
                     </div>
 
                     <div class="tier-field">
-                        <label>حداکثر مبلغ (تومان)</label>
+                        <label>تا مبلغ (تومان، کمتر از)</label>
                         {{ tier_form.max_amount }}
                         {% for error in tier_form.max_amount.errors %}
                         <span class="credit-errors">{{ error }}</span>
@@ -476,8 +496,11 @@
 
             <div>
                 <button type="submit" class="credit-submit">
-                    ثبت کمپین
+                    {% if editing %}ذخیره‌ی تغییرات{% else %}ثبت کمپین{% endif %}
                 </button>
+                {% if editing %}
+                <a href="{% url 'purchase_credit:issue' %}" class="credit-secondary" style="display:inline-block;text-decoration:none;margin-inline-start:.5rem">انصراف</a>
+                {% endif %}
             </div>
         </form>
     </div>
@@ -504,16 +527,16 @@
                     {% for campaign in campaigns %}
                     <tr>
                         <td>{{ campaign.name }}</td>
-                        <td>{{ campaign.start_at|date:"Y/m/d H:i" }}</td>
-                        <td>{{ campaign.end_at|date:"Y/m/d H:i" }}</td>
+                        <td>{{ campaign.start_at|jalali:"%Y/%m/%d %H:%M" }}</td>
+                        <td>{{ campaign.end_at|jalali:"%Y/%m/%d %H:%M" }}</td>
                         <td>{{ campaign.validity_days }} روز</td>
                         <td>
                             {% for tier in campaign.tiers.all %}
                             <div>
-                                {{ tier.min_amount|floatformat:0 }}
+                                از {{ tier.min_amount|floatformat:0 }}
                                 تا
                                 {% if tier.max_amount %}
-                                    {{ tier.max_amount|floatformat:0 }}
+                                    کمتر از {{ tier.max_amount|floatformat:0 }}
                                 {% else %}
                                     بدون سقف
                                 {% endif %}
@@ -531,6 +554,7 @@
                             {% endif %}
                         </td>
                         <td>
+                            <a href="{% url 'purchase_credit:issue' %}?edit={{ campaign.id }}#campaign-form" class="campaign-toggle enable" style="text-decoration:none;display:inline-block;margin-bottom:.3rem">ویرایش</a>
                             <form method="post">
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="toggle_campaign">
@@ -637,6 +661,33 @@ document.addEventListener('DOMContentLoaded', function () {
         totalForms.value = index + 1;
     });
 });
+
+// زیر هر مبلغ، معادل خوانا نمایش داده می‌شود (مثلاً ۲ میلیون تومان)
+(function () {
+    function human(n) {
+        if (!n) return '';
+        var m = n / 1000000;
+        if (m >= 1) return (Math.round(m * 100) / 100).toLocaleString('fa-IR') + ' میلیون تومان';
+        return n.toLocaleString('fa-IR') + ' تومان';
+    }
+    function hint(input) {
+        var box = input.parentElement.querySelector('.tier-hint');
+        if (!box) {
+            box = document.createElement('small');
+            box.className = 'tier-hint';
+            box.style.cssText = 'color:#64748b;font-size:11px;min-height:1.2em';
+            input.insertAdjacentElement('afterend', box);
+        }
+        var v = parseInt(String(input.value).replace(/[^0-9]/g, ''), 10);
+        box.textContent = isNaN(v) ? '' : '= ' + human(v);
+    }
+    document.addEventListener('input', function (e) {
+        if (e.target.matches('input[name$="-min_amount"], input[name$="-max_amount"]')) hint(e.target);
+    });
+    document.querySelectorAll('input[name$="-min_amount"], input[name$="-max_amount"]').forEach(function (i) {
+        if (!i.closest('template') && i.value) hint(i);
+    });
+})();
 
 function removeTier(button) {
     const row = button.closest('.tier-row');

@@ -66,8 +66,12 @@ class PurchaseCreditCampaignForm(forms.ModelForm):
             'start_at',
             'end_at',
             'validity_days',
+            'allow_multiple_active_credits',
             'is_active',
         )
+        help_texts = {
+            'validity_days': 'اعتبار صادرشده برای خرید بعدی مشتری، این تعداد روز بعد از صدور معتبر است.',
+        }
         widgets = {
             'start_at': forms.DateTimeInput(
                 attrs={'type': 'datetime-local'},
@@ -107,6 +111,11 @@ class PurchaseCreditTierForm(forms.ModelForm):
             'max_amount',
             'percentage',
         )
+        labels = {
+            'min_amount': 'از مبلغ (تومان، شامل)',
+            'max_amount': 'تا مبلغ (تومان، کمتر از)',
+            'percentage': 'درصد تخفیف',
+        }
 
     def clean(self):
         cleaned_data = super().clean()
@@ -118,11 +127,11 @@ class PurchaseCreditTierForm(forms.ModelForm):
         if (
             min_amount is not None
             and max_amount is not None
-            and max_amount < min_amount
+            and max_amount <= min_amount
         ):
             self.add_error(
                 'max_amount',
-                'حداکثر مبلغ نمی‌تواند کمتر از حداقل مبلغ باشد.'
+                'سقف بازه باید بیشتر از شروع بازه باشد.'
             )
 
         if percentage is not None and not 1 <= percentage <= 99:
@@ -170,14 +179,16 @@ class PurchaseCreditTierBaseFormSet(BaseInlineFormSet):
                 first_max = first['max']
                 second_max = second['max']
 
+                # بازه‌ها به‌صورت [شروع، سقف) هستند؛ پس «۱ تا ۲» و «۲ تا ۳»
+                # تداخل ندارند.
                 first_overlaps = (
-                    second['min'] <= first_max
+                    second['min'] < first_max
                     if first_max is not None
                     else True
                 )
 
                 second_overlaps = (
-                    first['min'] <= second_max
+                    first['min'] < second_max
                     if second_max is not None
                     else True
                 )

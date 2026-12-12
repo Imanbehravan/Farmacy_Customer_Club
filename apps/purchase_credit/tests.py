@@ -35,7 +35,7 @@ def make_campaign(**kwargs):
         is_active=kwargs.get('is_active', True),
     )
     PurchaseCreditTier.objects.create(
-        campaign=campaign, min_amount=1_000_000, max_amount=4_999_999, percentage=10)
+        campaign=campaign, min_amount=1_000_000, max_amount=5_000_000, percentage=10)
     PurchaseCreditTier.objects.create(
         campaign=campaign, min_amount=5_000_000, max_amount=None, percentage=15)
     return campaign
@@ -68,8 +68,9 @@ class InPersonCreditTests(TestCase):
 
     def test_duplicates_and_no_tier(self):
         issue_purchase_credit('09121234567', 'F-3', 2_000_000)
-        with self.assertRaises(ValidationError):
-            issue_purchase_credit('09121234567', 'F-4', 2_000_000)
+        # مشتری تکراری با فاکتور تازه مشکلی ندارد (دیگر «فقط بار اول» نیست)
+        self.assertIsNotNone(issue_purchase_credit('09121234567', 'F-4', 2_000_000))
+        # فقط شماره فاکتور تکراری رد می‌شود
         with self.assertRaises(ValidationError):
             issue_purchase_credit('09127654321', 'F-3', 2_000_000)
         with self.assertRaises(ValidationError):
@@ -205,6 +206,117 @@ class CashierNewCustomerTests(TestCase):
         LoyaltyCustomer.objects.create(phone_number='09125550000', is_active=False)
         self._post(**{'item_name[]': ['کرم'], 'item_quantity[]': ['1'], 'item_price[]': ['100000']})
         self.assertEqual(Purchase.objects.count(), 0)
+
+
+class TierAndCampaignAdminTests(TestCase):
+    def setUp(self):
+        self.staff = User.objects.create_user('09120000009', is_staff=True)
+        self.client.force_login(self.staff)
+
+    def test_tier_boundaries_do_not_overlap(self):
+        now = timezone.now()
+        c = PurchaseCreditCampaign.objects.create(
+            name='x', start_at=now - timedelta(days=1), end_at=now + timedelta(days=9), validity_days=10)
+        for lo, hi, pct in ((1_000_000, 2_000_000, 5), (2_000_000, 3_000_000, 10), (4_000_000, 5_000_000, 20)):
+            PurchaseCreditTier.objects.create(campaign=c, min_amount=lo, max_amount=hi, percentage=pct)
+        from .services import pick_tier
+        self.assertEqual(pick_tier(999_999).percentage if pick_tier(999_999) else None, None)
+        self.assertEqual(pick_tier(1_000_000).percentage, 5)
+        self.assertEqual(pick_tier(1_999_999).percentage, 5)
+        self.assertEqual(pick_tier(2_000_000).percentage, 10)
+        self.assertIsNone(pick_tier(3_000_000))      # بین دو بازه: اعتبار ندارد
+        self.assertEqual(pick_tier(4_500_000).percentage, 20)
+        self.assertIsNone(pick_tier(5_000_000))
+
+    def _payload(self, **kw):
+        data = {
+            'action': 'save_campaign', 'name': 'پاییز', 'description': '',
+            'start_at': '2026-12-01T00:00', 'end_at': '2027-02-01T00:00',
+            'validity_days': '14', 'is_active': 'on',
+            'tiers-TOTAL_FORMS': '3', 'tiers-INITIAL_FORMS': '0',
+            'tiers-MIN_NUM_FORMS': '1', 'tiers-MAX_NUM_FORMS': '1000',
+            'tiers-0-min_amount': '1000000', 'tiers-0-max_amount': '2000000', 'tiers-0-percentage': '5',
+            'tiers-1-min_amount': '2000000', 'tiers-1-max_amount': '3000000', 'tiers-1-percentage': '10',
+            'tiers-2-min_amount': '4000000', 'tiers-2-max_amount': '5000000', 'tiers-2-percentage': '20',
+        }
+        data.update(kw)
+        return data
+
+    def test_admin_creates_then_edits_campaign(self):
+        r = self.client.post(reverse('purchase_credit:issue'), self._payload(), follow=True)
+        campaign = PurchaseCreditCampaign.objects.get()
+        self.assertEqual(campaign.tiers.count(), 3)
+        self.assertEqual(campaign.validity_days, 14)
+        # ویرایش: تغییر مدت اعتبار و درصد اولین بازه
+        tiers = list(campaign.tiers.order_by('min_amount'))
+        edit = {
+            'action': 'save_campaign', 'campaign_id': campaign.pk, 'name': 'پاییز ۲', 'description': '',
+            'start_at': '2026-12-01T00:00', 'end_at': '2027-03-01T00:00', 'validity_days': '45',
+            'allow_multiple_active_credits': 'on', 'is_active': 'on',
+            'tiers-TOTAL_FORMS': '4', 'tiers-INITIAL_FORMS': '3',
+            'tiers-MIN_NUM_FORMS': '1', 'tiers-MAX_NUM_FORMS': '1000',
+        }
+        for i, t in enumerate(tiers):
+            edit.update({f'tiers-{i}-id': t.pk, f'tiers-{i}-campaign': campaign.pk,
+                         f'tiers-{i}-min_amount': t.min_amount, f'tiers-{i}-max_amount': t.max_amount,
+                         f'tiers-{i}-percentage': 7 if i == 0 else t.percentage})
+        edit.update({'tiers-3-min_amount': '5000000', 'tiers-3-max_amount': '', 'tiers-3-percentage': '25'})
+        self.client.post(reverse('purchase_credit:issue') + f'?edit={campaign.pk}', edit, follow=True)
+        campaign.refresh_from_db()
+        self.assertEqual((campaign.name, campaign.validity_days, campaign.allow_multiple_active_credits), ('پاییز ۲', 45, True))
+        self.assertEqual(PurchaseCreditCampaign.objects.count(), 1)
+        self.assertEqual(sorted(campaign.tiers.values_list('percentage', flat=True)), [7, 10, 20, 25])
+        self.assertEqual(self.client.get(reverse('purchase_credit:issue') + f'?edit={campaign.pk}').status_code, 200)
+
+    def test_overlapping_tiers_rejected(self):
+        bad = self._payload(**{'tiers-1-min_amount': '1500000'})
+        self.client.post(reverse('purchase_credit:issue'), bad, follow=True)
+        self.assertEqual(PurchaseCreditCampaign.objects.count(), 0)
+
+
+@override_settings(SMS_ASYNC=False)
+class NextPurchaseFlowTests(TestCase):
+    """اعتبار صادرشده برای خرید بعدی قابل استفاده است و مشتری را باخبر می‌کند."""
+
+    def setUp(self):
+        make_campaign()
+        self.user = User.objects.create_user('09120000001')
+        self.staff = User.objects.create_user('09120000009', is_staff=True)
+        self.client.force_login(self.staff)
+
+    def _buy(self, price, credit_id=None):
+        data = {'phone_number': self.user.phone_number,
+                'item_name[]': ['کرم'], 'item_quantity[]': ['1'], 'item_price[]': [str(price)]}
+        if credit_id:
+            data.update({'discount_source': 'purchase_credit', 'purchase_credit_id': credit_id})
+        with mock.patch.object(sms, 'send_credit_notice') as send, \
+                self.captureOnCommitCallbacks(execute=True):
+            self.client.post(reverse('admin_purchases'), data, follow=True)
+        return send
+
+    def test_credit_from_first_invoice_applies_to_next(self):
+        send = self._buy(2_000_000)
+        send.assert_called_once()
+        credit = CustomerCredit.objects.get()
+        self.assertEqual(credit.percentage, 10)
+        self.assertTrue(Notification.objects.filter(user=self.user, notification_type='credit').exists())
+
+        send = self._buy(1_200_000, credit_id=credit.pk)
+        credit.refresh_from_db()
+        self.assertTrue(credit.is_used)
+        last = Purchase.objects.order_by('-id').first()
+        self.assertEqual(last.discount_percentage, 10)
+        self.assertEqual(last.amount, 1_080_000)
+        # مبلغ پرداخت‌شده‌ی فاکتور دوم هم در بازه است: اعتبار تازه برای خرید بعدی
+        self.assertEqual(CustomerCredit.objects.filter(is_used=False).count(), 1)
+
+    def test_no_new_credit_while_one_is_open_unless_allowed(self):
+        self._buy(2_000_000)
+        self._buy(2_000_000)
+        self.assertEqual(CustomerCredit.objects.count(), 1)
+        PurchaseCreditCampaign.objects.update(allow_multiple_active_credits=True)
+        self._buy(2_000_000)
+        self.assertEqual(CustomerCredit.objects.count(), 2)
 
 
 class LinkOnLoginTests(TestCase):
